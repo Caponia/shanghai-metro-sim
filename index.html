@@ -1,0 +1,5078 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10233c">
+  <title>上海地铁驾驶模拟器</title>
+  <link rel="icon" href="data:,">
+  <style>
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: light;
+  --ink: #102c49;
+  --night: #10243d;
+  --sun: #ffda57;
+  --ice: #b7cce1;
+  --line: #e3002b;
+  --gap: clamp(10px, 1.15vw, 18px);
+  --width: min(89vw, 1380px);
+  --but: clamp(40px, min(4.25vw, 6.05vh), 62px);
+  font:
+    16px/1.5 'Segoe UI',
+    'PingFang SC',
+    'Microsoft YaHei',
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: var(--night);
+  font-variant-numeric: tabular-nums;
+}
+[hidden],
+.defs {
+  display: none !important;
+}
+body,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: center;
+  border-radius: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  transition:
+    background-color 0.14s,
+    filter 0.12s,
+    transform 0.12s;
+}
+button:active {
+  transform: scale(0.965);
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #12c2ff;
+  outline-offset: 4px;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+svg {
+  width: 1.35em;
+  height: 1.35em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+@media (hover: hover) {
+  button:hover {
+    filter: brightness(1.1);
+  }
+  .glass:hover {
+    background: white;
+  }
+  .line:hover {
+    transform: translateY(-2px);
+  }
+  #show-route:hover {
+    color: white;
+  }
+}
+#game {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.wrap {
+  width: var(--width);
+  margin-inline: auto;
+}
+.scene {
+  position: relative;
+  flex: 1 0 350px;
+  overflow: hidden;
+  background: #87d2fb;
+}
+#view {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.sky-ui {
+  position: relative;
+  padding-top: calc(env(safe-area-inset-top) + clamp(24px, 4.6vh, 72px));
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+#wordmark {
+  margin-top: clamp(10px, 4vh, 62px);
+  color: #0b345c;
+  transform: skew(-6deg);
+  text-shadow: 0 2px 0 #f6fdff68;
+}
+h1 {
+  font:
+    1000 clamp(28px, 4.32vw, 78px)/1.23 'Microsoft YaHei',
+    'PingFang SC',
+    sans-serif;
+  letter-spacing: -0.012em;
+  -webkit-text-stroke: 0.015em;
+  white-space: nowrap;
+}
+.stripes {
+  display: inline-flex;
+  gap: 0.055em;
+  margin-left: 0.22em;
+  transform: skew(-16deg);
+  vertical-align: 0.018em;
+}
+.stripes i {
+  height: 0.76em;
+  width: 0.14em;
+  background: #f74839;
+}
+.stripes i:nth-child(2) {
+  background: #ffdc50;
+}
+.stripes i:last-child {
+  background: white;
+}
+#wordmark div {
+  font:
+    800 clamp(11px, 1.25vw, 23px)/1.4 'Segoe UI',
+    sans-serif;
+  letter-spacing: 0.39em;
+  margin: 0.48em 0 0 0.26em;
+  color: #124570;
+}
+nav {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.glass {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  padding: 0 17px;
+  font-size: 15px;
+  background: #f5fcffda;
+  color: #123c61;
+  box-shadow: 0 2px 6px #0c45751a;
+  border: 1px solid #ffffff7d;
+  border-radius: 30px;
+  backdrop-filter: blur(10px);
+}
+.circle {
+  width: 46px;
+  padding: 0;
+}
+.glass svg {
+  width: 21px;
+  height: 21px;
+}
+.console {
+  position: relative;
+  flex: 0 0 auto;
+  background: linear-gradient(114deg, #162e49 0, #10243d 85%);
+  color: #fff;
+  box-shadow: 0 -2px 0 #6085a5;
+  z-index: 1;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+#menu {
+  display: grid;
+  grid-template-columns: 1.14fr 1fr;
+  gap: clamp(26px, 4.3vw, 80px);
+  padding: clamp(22px, 3.7vh, 58px) 0 clamp(25px, 4.4vh, 60px);
+}
+.cap,
+.cap h2,
+.info,
+.departure,
+.practice,
+#direction,
+.limits,
+.forecast,
+#dist-row,
+.journey-route,
+.next-line,
+#current span,
+.bar-title,
+.pair,
+.row,
+.links,
+.rank,
+.card-top,
+.station-item,
+.panel-actions,
+.summary-line {
+  display: flex;
+  align-items: center;
+}
+.cap,
+.departure,
+.limits,
+.forecast,
+#dist-row,
+.bar-title,
+.pair,
+.row,
+.station-item,
+.card-top,
+.summary-line {
+  justify-content: space-between;
+}
+.cap {
+  min-height: 32px;
+  margin-bottom: clamp(15px, 2.35vh, 26px);
+  gap: 8px;
+}
+h2 {
+  gap: 10px;
+  font-size: clamp(18px, 1.55vw, 25px);
+  letter-spacing: 0.04em;
+  font-weight: 750;
+}
+h2 svg {
+  color: #bbd3e9;
+  width: 1.2em;
+  height: 1.2em;
+}
+.muted,
+.cap button {
+  font-size: 14px;
+  color: var(--ice);
+  font-weight: 500;
+}
+#total-lines {
+  margin-right: 2px;
+}
+.cap button {
+  min-height: 32px;
+  gap: 1px;
+}
+.cap button svg {
+  width: 1.11em;
+  height: 1.11em;
+}
+#lines {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: var(--gap);
+  row-gap: clamp(10px, 1.55vh, 18px);
+}
+.line,
+.tag {
+  background: var(--lc);
+  color: var(--fg);
+  text-shadow: 0 1px 2px #233b5226;
+}
+.line {
+  border-radius: 10px;
+  height: var(--but);
+  font:
+    750 clamp(20px, 1.74vw, 30px)/1 'Segoe UI',
+    sans-serif;
+  box-shadow:
+    inset 0 1px 0 #ffffff35,
+    inset 0 -3px 0 #08172925;
+  position: relative;
+}
+.line.special {
+  grid-column: span 3;
+  font:
+    bold clamp(14px, 1.19vw, 20px)/1 'Microsoft YaHei',
+    'PingFang SC',
+    sans-serif;
+  letter-spacing: 0.08em;
+  gap: 6px;
+}
+.line[aria-pressed='true'] {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.line[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 4px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(40deg);
+}
+.path {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.path::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 0;
+  left: calc(-1 * clamp(13px, 2.15vw, 40px));
+  width: 1px;
+  background: #ffffff26;
+}
+#show-route {
+  margin-left: auto;
+}
+#branch {
+  padding: 0 8px;
+  color: var(--sun);
+  background: #ffffff12;
+  gap: 5px;
+  border-radius: 7px;
+  font-weight: 650;
+}
+#direction {
+  gap: clamp(7px, 1.15vw, 18px);
+  background: #203d5a;
+  border: 1px solid #748eaa4d;
+  border-radius: 15px;
+  min-height: calc(var(--but) * 1.6);
+  padding: 10px clamp(12px, 1.6vw, 32px);
+  justify-content: space-between;
+  flex: 1;
+}
+#direction > div {
+  flex: 1;
+  min-width: 0;
+}
+#direction > div:last-child {
+  text-align: right;
+}
+#direction small {
+  display: block;
+  color: #b6cde2;
+  font-size: 13px;
+  margin-bottom: 2px;
+}
+#direction b {
+  display: block;
+  font-size: clamp(19px, 1.8vw, 32px);
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+#direction .long {
+  font-size: clamp(15px, 1.25vw, 22px);
+}
+#swap {
+  background: #ebf4fc16;
+  border: 1px solid #bddef63b;
+  color: #fcffff;
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  flex: none;
+}
+#swap svg {
+  height: 25px;
+  width: 25px;
+}
+.departure {
+  margin-top: clamp(15px, 2.5vh, 30px);
+  gap: 8px;
+}
+.info {
+  gap: 9px;
+  font-size: clamp(13px, 1vw, 18px);
+  color: #e6f1fc;
+  white-space: nowrap;
+}
+.tag {
+  font-size: 14px;
+  font-weight: 750;
+  white-space: nowrap;
+  border-radius: 6px;
+  display: inline-block;
+  padding: 3px 9px;
+  line-height: 1.42;
+}
+.practice {
+  gap: 8px;
+  margin-top: 8px;
+  width: fit-content;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--ice);
+}
+.switch {
+  appearance: none;
+  margin: 0;
+  height: 20px;
+  width: 36px;
+  padding: 3px;
+  border: none;
+  border-radius: 30px;
+  background: #56708b;
+  flex: none;
+  transition: background 0.15s;
+}
+.switch::before {
+  content: '';
+  display: block;
+  background: white;
+  border-radius: 100%;
+  height: 100%;
+  aspect-ratio: 1;
+  transition: transform 0.17s;
+}
+.switch:checked {
+  background: #13866c;
+}
+.practice .switch:checked {
+  background: #0fb392;
+}
+.switch:checked::before {
+  transform: translateX(16px);
+}
+.primary {
+  background: var(--sun);
+  color: #14273c;
+  box-shadow:
+    inset 0 -4px 0 #e6a834,
+    0 3px 8px #071d3826;
+  font-size: 18px;
+  font-weight: 750;
+  padding: 0 25px;
+  min-height: 54px;
+}
+#start {
+  min-height: calc(var(--but) * 1.24);
+  width: 47%;
+  font-size: clamp(18px, 1.54vw, 26px);
+  letter-spacing: 0.09em;
+  gap: 0.65em;
+}
+#start svg {
+  width: 1em;
+  height: 1em;
+}
+/* 驾驶时 HUD 和操纵键与景物分离 */
+.driving {
+  touch-action: none;
+}
+.driving .sky-ui {
+  padding-top: calc(env(safe-area-inset-top) + clamp(18px, 3.2vh, 40px));
+}
+#journey {
+  background: #fcffffe8;
+  padding: 14px 24px 16px;
+  border-radius: 18px;
+  box-shadow: 0 4px 12px #194c7621;
+  min-width: 25vw;
+  backdrop-filter: blur(10px);
+}
+.journey-route {
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.next-line {
+  gap: 12px;
+  margin-top: 6px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.next-line > span:first-child {
+  color: #466581;
+  white-space: nowrap;
+}
+#next-name {
+  font-size: clamp(22px, 2.35vw, 36px);
+}
+#crossings {
+  display: flex;
+  gap: 5px;
+}
+#crossings:empty {
+  display: none;
+}
+#crossings .tag,
+.station-item .tag {
+  font-size: 13px;
+  padding: 2px 6px;
+  min-width: 24px;
+  text-align: center;
+}
+#current {
+  gap: 14px;
+}
+#current span {
+  gap: 7px;
+}
+#mileage {
+  font-size: 14px;
+  border-left: 1px solid #6883a46b;
+  padding-left: 13px;
+}
+#pauseBtn {
+  background: #133454;
+  color: white;
+}
+#notice {
+  position: absolute;
+  bottom: 6%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #10263ff5;
+  color: white;
+  padding: 12px 25px;
+  border-radius: 40px;
+  white-space: nowrap;
+  font-weight: 650;
+  box-shadow: 0 3px 18px #162c4982;
+}
+#drive {
+  display: grid;
+  grid-template-columns: 21fr 37fr 36fr;
+  align-items: center;
+  gap: 4%;
+  padding-block: clamp(20px, 4vh, 54px);
+}
+#dial {
+  position: relative;
+  width: min(100%, 32vh);
+  margin: auto;
+  text-align: center;
+}
+.gauge {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#track-arc,
+#speed-arc {
+  stroke: #365473;
+  stroke-width: 12;
+  stroke-linecap: round;
+}
+#speed-arc {
+  stroke: #56dbed;
+}
+#marks {
+  stroke: #a7c6e4;
+  stroke-width: 1.2;
+}
+#limit-mark {
+  stroke: var(--sun);
+  stroke-width: 4;
+}
+.readout {
+  position: absolute;
+  inset: 24% 0 auto;
+  line-height: 1.1;
+}
+.readout b {
+  font:
+    bold clamp(40px, min(5.25vw, 8.8vh), 96px)/1.05 'Segoe UI',
+    sans-serif;
+  display: block;
+}
+.readout span {
+  font-size: 15px;
+  color: var(--ice);
+}
+.limits {
+  font-size: clamp(12px, 1.1vw, 16px);
+  color: var(--ice);
+  gap: 12px;
+  justify-content: center;
+}
+.limits b {
+  color: white;
+}
+.limits > span:first-child b {
+  color: var(--sun);
+}
+#drive.over #limit,
+#drive.over #speed,
+#drive.over #state {
+  color: #ff8b83;
+}
+#drive.over #speed-arc {
+  stroke: #ff8b83;
+}
+#dist-row {
+  align-items: flex-end;
+}
+#dist-row > div:first-child {
+  display: grid;
+  gap: 4px;
+}
+#dist-row > div:last-child {
+  text-align: right;
+}
+#step,
+#dist-label,
+.forecast {
+  font-size: clamp(12px, 1vw, 16px);
+  color: var(--ice);
+}
+#dist-label,
+#distance {
+  display: block;
+}
+#state {
+  font-size: clamp(19px, 1.65vw, 30px);
+  font-weight: 700;
+}
+#distance {
+  font-size: clamp(25px, 2.45vw, 42px);
+  line-height: 1.27;
+}
+#scale {
+  height: 8px;
+  margin: 21px 6px 17px;
+  border-radius: 30px;
+  background: #49627c;
+  position: relative;
+}
+#scale i {
+  display: block;
+  position: absolute;
+  border-radius: 12px;
+  height: 100%;
+}
+#progress {
+  background: #54d3e7;
+}
+#dot {
+  width: 18px;
+  height: 18px !important;
+  top: -5px;
+  background: white;
+  border: 4px solid #1aa6c3;
+  transform: translateX(-50%);
+}
+#marker {
+  height: 24px !important;
+  top: -8px;
+  width: 4px;
+  background: var(--sun);
+  transform: translateX(-50%);
+}
+#scale.fine {
+  background: linear-gradient(to right, #48617d 0% 30%, #309c7e 30% 70%, #a5515a 70%);
+}
+#scale.fine #progress {
+  display: none;
+}
+#hint {
+  margin-top: clamp(13px, 2.35vh, 24px);
+  padding: 11px 6px;
+  border-radius: 10px;
+  background: #243e5b;
+  font-weight: 650;
+  font-size: clamp(15px, 1.19vw, 22px);
+  text-align: center;
+  color: white;
+}
+#hint.warn {
+  background: #5c4820;
+  color: #ffdf77;
+}
+#hint.bad {
+  background: #682c37;
+  color: #ffdad1;
+}
+#hint.good {
+  background: #14574e;
+  color: #afffe5;
+}
+#controls {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--gap);
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+#controls button {
+  min-width: 0;
+  height: clamp(124px, 19vh, 215px);
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 3px;
+  padding-block: 10px;
+  font-size: clamp(17px, 1.42vw, 24px);
+  background: #304d6c;
+  border: 1px solid #ffffff29;
+  box-shadow:
+    inset 0 -6px 0 #051d3748,
+    0 4px 10px #081d3b4d;
+  touch-action: none;
+}
+#controls svg {
+  width: 1.62em;
+  height: 1.62em;
+}
+#controls kbd {
+  font:
+    600 14px 'Segoe UI',
+    sans-serif;
+  opacity: 0.85;
+}
+#controls #powerKey {
+  background: #087f70;
+}
+#controls #brakeKey {
+  background: #c6453e;
+}
+#controls #doorKey.ready {
+  background: var(--sun);
+  color: var(--ink);
+  transition: none;
+}
+#controls button.held,
+#controls button:active {
+  filter: brightness(1.27);
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 0 0 3px #f5faff,
+    inset 0 3px 12px #0004;
+}
+/* 模态面板 */
+dialog {
+  width: min(92vw, 490px);
+  max-width: 100%;
+  max-height: 90vh;
+  max-height: 90dvh;
+  border-radius: 22px;
+  border: 0;
+  padding: 26px 30px 28px;
+  background: #f9fcff;
+  color: var(--ink);
+  box-shadow: 0 20px 80px #061b3663;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+dialog::backdrop {
+  background: #061f3e80;
+  backdrop-filter: blur(5px);
+}
+dialog[open] {
+  animation: arrive 0.18s ease-out;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.bar-title {
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.bar-title h2 {
+  font-size: 23px;
+  letter-spacing: 0;
+}
+.bar-title button {
+  font-size: 18px;
+  background: #e8eff7;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex: none;
+}
+dialog p,
+dialog li {
+  font-size: 15px;
+  color: #385670;
+  line-height: 1.75;
+}
+dialog h3 {
+  font-size: 17px;
+  margin: 18px 0 5px;
+}
+dialog ul {
+  margin: 0;
+  padding-left: 21px;
+}
+dialog li + li {
+  margin-top: 6px;
+}
+dialog kbd {
+  background: #e6edf5;
+  font:
+    600 14px 'Segoe UI',
+    sans-serif;
+  color: var(--ink);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.stack {
+  display: grid;
+  gap: 12px;
+}
+.stack > button,
+.secondary {
+  min-height: 50px;
+  font-weight: bold;
+}
+.secondary {
+  background: #e4edf7;
+  color: var(--ink);
+  padding: 0 16px;
+}
+.panel-actions {
+  margin-top: 21px;
+  gap: 12px;
+}
+.panel-actions > * {
+  flex: 1;
+}
+.row {
+  gap: 18px;
+  padding: 13px 0;
+  border-bottom: 1px solid #d7e3ee;
+  font-weight: 600;
+}
+.row span {
+  min-width: 4em;
+}
+.row output {
+  width: 40px;
+  text-align: right;
+  font-size: 14px;
+  color: #36618a;
+}
+.row .switch {
+  height: 26px;
+  width: 42px;
+  background: #a7b7c8;
+}
+.row .switch:checked {
+  background: #15836d;
+}
+input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  accent-color: #1267b4;
+  height: 24px;
+  margin: 0;
+}
+.links {
+  gap: 8px;
+}
+.links button {
+  padding: 9px 10px;
+  flex: 1;
+  color: var(--ink);
+  background: #e1eaf4;
+}
+.links .active {
+  background: #174e80;
+  color: #fff;
+}
+.stations {
+  margin: 18px 0 0;
+  list-style: none;
+  padding: 0 1px;
+}
+.station-item {
+  gap: 8px;
+  position: relative;
+  min-height: 40px;
+  justify-content: flex-start;
+  font-weight: 650;
+  padding: 2px 0;
+  color: #183854;
+  line-height: 1.22;
+}
+.station-item + li {
+  margin: 0;
+}
+.station-item > small {
+  margin-left: auto;
+  font-weight: 400;
+  white-space: nowrap;
+  color: #59728b;
+}
+.station-item::before {
+  content: '';
+  height: 10px;
+  width: 10px;
+  background: white;
+  border: 3px solid var(--line);
+  border-radius: 50%;
+  flex: none;
+  z-index: 1;
+}
+.station-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  width: 4px;
+  height: 100%;
+  background: var(--line);
+}
+.station-item button {
+  padding: 6px 8px;
+  background: #e7eff9;
+  color: #27598a;
+  font-size: 13px;
+  border-radius: 7px;
+}
+.station-item .picked {
+  background: #155d9b;
+  color: #fff;
+}
+.transfer {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.rank {
+  gap: 13px;
+  color: var(--rank);
+}
+.rank strong {
+  font-size: 46px;
+  line-height: 1.1;
+}
+.rank b {
+  font-size: 22px;
+}
+.card-top {
+  padding: 12px 0 18px;
+  gap: 16px;
+}
+.card-top small {
+  font-size: 15px;
+  color: #48627d;
+}
+.scorebox {
+  background: #e8f1f9;
+  border-radius: 14px;
+  padding: 10px 17px;
+}
+.pair {
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 15px;
+}
+.pair span {
+  color: #43607b;
+}
+.pair b {
+  text-align: right;
+}
+.loss {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 12px 0;
+}
+.loss span {
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-size: 14px;
+  background: #ffede7;
+  color: #a03c2e;
+}
+.loss .ok {
+  color: #13735d;
+  background: #d9f4ee;
+}
+.end {
+  width: min(94vw, 770px);
+}
+.summary-line {
+  margin-bottom: 12px;
+  gap: 10px;
+}
+.summary-line + .card-top {
+  padding: 6px 0 15px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.stats > div {
+  background: #e6eff8;
+  border-radius: 10px;
+  display: grid;
+  text-align: center;
+  padding: 10px 4px;
+  font-size: 14px;
+  color: #49627a;
+}
+.stats b {
+  font-size: 20px;
+  color: #133556;
+}
+.details {
+  max-height: 32vh;
+  overflow: auto;
+  margin-top: 5px;
+}
+table {
+  font-size: 14px;
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+}
+th,
+td {
+  padding: 9px 5px;
+  border-bottom: 1px solid #d6e1e9;
+}
+th {
+  position: sticky;
+  top: 0;
+  background: #f9fcff;
+  color: #41607c;
+}
+td:first-child,
+th:first-child {
+  text-align: left;
+}
+td small {
+  display: block;
+  color: #a04a32;
+  font-size: 12px;
+}
+@media (max-width: 1060px) {
+  :root {
+    --width: 92vw;
+    --gap: 10px;
+  }
+  #menu {
+    gap: 4.4vw;
+  }
+  .line {
+    border-radius: 8px;
+  }
+  .tag {
+    font-size: 13px;
+    padding: 3px 7px;
+  }
+  .info {
+    gap: 6px;
+  }
+  #direction {
+    padding-inline: 13px;
+  }
+  #start {
+    width: 42%;
+    letter-spacing: 0;
+    padding: 0 12px;
+  }
+  #drive {
+    gap: 3%;
+  }
+  .glass {
+    height: 43px;
+  }
+  .circle {
+    width: 43px;
+  }
+  .forecast {
+    gap: 6px;
+  }
+  .scene {
+    flex-basis: 310px;
+  }
+}
+@media (max-width: 870px) and (min-height: 601px), (max-width: 680px) and (orientation: portrait) {
+  :root {
+    --width: min(90vw, 680px);
+    --but: clamp(39px, 5.15vh, 58px);
+    --gap: clamp(9px, 1.86vw, 15px);
+  }
+  #menu {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding: 22px 0 26px;
+  }
+  .path::before {
+    display: none;
+  }
+  .cap {
+    margin-bottom: 13px;
+  }
+  #direction {
+    min-height: 76px;
+  }
+  #direction b {
+    font-size: 22px;
+  }
+  #direction .long {
+    font-size: 18px;
+  }
+  #start {
+    min-height: 58px;
+  }
+  .departure {
+    margin-top: 16px;
+  }
+  #drive {
+    grid-template-columns: 32fr 63fr;
+    gap: 20px;
+    padding: 24px 0;
+  }
+  #controls {
+    grid-column: span 2;
+  }
+  #controls button {
+    height: 105px;
+    flex-direction: row;
+    gap: 8px;
+    font-size: 20px;
+  }
+  #controls kbd {
+    display: none;
+  }
+  #journey {
+    padding: 11px 15px;
+  }
+  .next-line {
+    gap: 6px;
+    font-size: 14px;
+  }
+  #current {
+    flex-direction: column;
+    height: auto;
+    gap: 0;
+    border-radius: 16px;
+    padding: 7px 12px;
+  }
+  #mileage {
+    border: 0;
+    padding: 0;
+    font-size: 12px;
+  }
+  #crossings {
+    display: none;
+  }
+}
+@media (max-width: 680px) and (min-height: 501px), (max-width: 680px) and (orientation: portrait) {
+  :root {
+    --width: 91vw;
+    --gap: 9px;
+    --but: clamp(33px, 9vw, 48px);
+  }
+  .scene {
+    flex-basis: 275px;
+  }
+  .sky-ui {
+    padding-top: calc(env(safe-area-inset-top) + 15px);
+  }
+  nav {
+    gap: 6px;
+    margin-left: auto;
+  }
+  .glass {
+    height: 40px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  .circle {
+    width: 40px;
+    padding: 0;
+  }
+  .glass svg {
+    width: 19px;
+    height: 19px;
+  }
+  #wordmark {
+    position: absolute;
+    left: 0;
+    top: calc(env(safe-area-inset-top) + 64px);
+    margin: 0;
+  }
+  h1 {
+    font-size: clamp(21px, 6.9vw, 36px);
+  }
+  #wordmark div {
+    font-size: clamp(8px, 2vw, 12px);
+    letter-spacing: 0.3em;
+  }
+  #lines {
+    row-gap: 11px;
+  }
+  .line {
+    font-size: clamp(16px, 4.6vw, 22px);
+    border-radius: 7px;
+  }
+  .line.special {
+    font-size: 14px;
+    letter-spacing: 0.01em;
+  }
+  .line[aria-pressed='true'] {
+    outline-width: 2px;
+    outline-offset: 2px;
+  }
+  .line[aria-pressed='true']::after {
+    display: none;
+  }
+  #menu {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 15px;
+    padding: 15px 0 18px;
+  }
+  .path::before {
+    display: none;
+  }
+  .cap {
+    margin-bottom: 10px;
+    min-height: 28px;
+  }
+  .cap h2 {
+    font-size: 17px;
+    gap: 6px;
+  }
+  .muted,
+  .cap button {
+    font-size: 13px;
+  }
+  #direction {
+    min-height: 68px;
+    gap: 6px;
+    padding: 8px 12px;
+  }
+  #direction b {
+    font-size: 19px;
+  }
+  #direction .long {
+    font-size: 14px;
+  }
+  #direction small {
+    font-size: 12px;
+  }
+  #swap {
+    width: 40px;
+    height: 40px;
+  }
+  #start {
+    min-height: 54px;
+    width: 43%;
+    gap: 6px;
+  }
+  .departure {
+    margin-top: 14px;
+  }
+  .practice {
+    font-size: 13px;
+  }
+  .info {
+    font-size: 12px;
+  }
+  .tag {
+    font-size: 12px;
+    padding: 3px 5px;
+  }
+  .driving .sky-ui {
+    display: block;
+    padding-top: calc(env(safe-area-inset-top) + 15px);
+  }
+  .driving nav {
+    justify-content: flex-end;
+    position: absolute;
+    top: calc(env(safe-area-inset-top) + 15px);
+    right: 0;
+  }
+  #journey {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    max-width: calc(100% - 94px);
+  }
+  .journey-route {
+    font-size: 13px;
+    gap: 6px;
+    min-height: 32px;
+  }
+  .journey-route .tag {
+    font-size: 13px;
+  }
+  #full {
+    display: none;
+  }
+  #current {
+    position: absolute;
+    right: 0;
+    top: 50px;
+    background: none;
+    box-shadow: none;
+    border: 0;
+    backdrop-filter: none;
+    padding: 0;
+    align-items: flex-end;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  #mileage {
+    font-size: 11px;
+  }
+  #current svg {
+    width: 14px;
+    height: 14px;
+  }
+  .next-line {
+    display: block;
+    width: calc(91vw - 114px);
+    margin-top: 8px;
+  }
+  .next-line > span:first-child {
+    display: block;
+    font-size: 12px;
+    color: var(--ink);
+  }
+  #next-name {
+    font-size: clamp(18px, 5.5vw, 27px);
+  }
+  #drive {
+    grid-template-columns: 35fr 62fr;
+    gap: 14px 12px;
+    padding: 20px 0;
+  }
+  #controls button {
+    min-height: 80px;
+    height: clamp(84px, 13vh, 130px);
+    flex-direction: column;
+    gap: 4px;
+    font-size: 18px;
+  }
+  #controls svg {
+    width: 28px;
+    height: 28px;
+  }
+  #distance {
+    font-size: 21px;
+  }
+  #state {
+    font-size: 16px;
+  }
+  #step,
+  #dist-label,
+  .forecast {
+    font-size: 11px;
+  }
+  .forecast {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  #scale {
+    margin: 13px 5px 11px;
+    height: 6px;
+  }
+  #dot {
+    width: 16px;
+    height: 16px !important;
+  }
+  #marker {
+    height: 18px !important;
+    top: -6px;
+  }
+  #hint {
+    font-size: 13px;
+    padding: 8px 2px;
+    margin-top: 10px;
+  }
+  .limits {
+    font-size: 11px;
+    gap: 6px;
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .readout b {
+    font-size: 9vw;
+  }
+  .readout span {
+    font-size: 12px;
+  }
+  #notice {
+    font-size: 14px;
+  }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  :root {
+    --width: min(94vw, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 20px));
+    --gap: 8px;
+    --but: clamp(27px, 8.5vh, 42px);
+  }
+  .scene {
+    flex-basis: 148px;
+  }
+  .sky-ui,
+  .driving .sky-ui {
+    padding-top: calc(env(safe-area-inset-top) + 10px);
+  }
+  #wordmark {
+    margin-top: 4px;
+  }
+  h1 {
+    font-size: 3.85vw;
+  }
+  #wordmark div {
+    font-size: 1.2vw;
+  }
+  .glass {
+    height: 36px;
+    font-size: 12px;
+    padding: 0 10px;
+  }
+  .circle {
+    width: 36px;
+    padding: 0;
+  }
+  .glass svg {
+    width: 18px;
+    height: 18px;
+  }
+  nav {
+    gap: 6px;
+  }
+  #menu {
+    gap: 3.8vw;
+    padding: 12px 0 14px;
+    grid-template-columns: 1.13fr 1fr;
+  }
+  .cap {
+    min-height: 24px;
+    margin-bottom: 9px;
+    gap: 5px;
+  }
+  .cap h2 {
+    font-size: 15px;
+    gap: 5px;
+  }
+  .cap button,
+  .muted {
+    font-size: 12px;
+    min-height: 22px;
+  }
+  .muted {
+    display: flex;
+    align-items: center;
+  }
+  #lines {
+    row-gap: 9px;
+  }
+  .line {
+    font-size: 17px;
+    border-radius: 6px;
+  }
+  .line[aria-pressed='true'] {
+    outline-width: 2px;
+    outline-offset: 2px;
+  }
+  .line[aria-pressed='true']::after {
+    display: none;
+  }
+  .line.special {
+    font-size: 13px;
+  }
+  #direction {
+    min-height: 48px;
+    padding: 4px 10px;
+    border-radius: 10px;
+    gap: 5px;
+  }
+  #direction small {
+    font-size: 11px;
+    margin: 0;
+  }
+  #direction b {
+    font-size: 16px;
+  }
+  #direction .long {
+    font-size: 12px;
+  }
+  #swap {
+    width: 33px;
+    height: 33px;
+  }
+  #swap svg {
+    width: 19px;
+  }
+  .departure {
+    margin-top: 8px;
+  }
+  #start {
+    font-size: 16px;
+    min-height: 44px;
+    padding: 0 6px;
+    gap: 4px;
+  }
+  .info,
+  .practice,
+  .tag {
+    font-size: 11px;
+  }
+  .practice {
+    margin-top: 4px;
+  }
+  .practice .switch {
+    height: 16px;
+    width: 32px;
+  }
+  .path::before {
+    left: -1.9vw;
+  }
+  #journey {
+    padding: 7px 12px;
+    border-radius: 12px;
+  }
+  .journey-route {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .next-line {
+    gap: 7px;
+    margin-top: 3px;
+    font-size: 12px;
+  }
+  #next-name {
+    font-size: 17px;
+  }
+  #current {
+    gap: 6px;
+  }
+  #mileage {
+    font-size: 11px;
+    padding-left: 6px;
+  }
+  #drive {
+    padding: 10px 0;
+    gap: 3%;
+    grid-template-columns: 20fr 38fr 36fr;
+  }
+  #controls button {
+    height: clamp(90px, 25vh, 130px);
+    padding: 5px 0;
+    font-size: 15px;
+  }
+  #controls kbd {
+    font-size: 11px;
+  }
+  #distance {
+    font-size: 20px;
+  }
+  #state {
+    font-size: 15px;
+  }
+  #step,
+  #dist-label,
+  .forecast,
+  .limits {
+    font-size: 11px;
+  }
+  #scale {
+    margin: 11px 5px;
+    height: 5px;
+  }
+  #dot {
+    width: 15px;
+    height: 15px !important;
+  }
+  #marker {
+    height: 16px !important;
+    top: -5px;
+  }
+  #hint {
+    margin-top: 8px;
+    font-size: 13px;
+    padding: 6px 0;
+  }
+  .readout b {
+    font-size: min(5vw, 10vh);
+  }
+  .readout span {
+    font-size: 11px;
+  }
+  #notice {
+    padding: 6px 16px;
+    font-size: 13px;
+  }
+  .limits {
+    gap: 5px;
+  }
+}
+@media (max-width: 560px) {
+  dialog {
+    padding: 18px 16px;
+    border-radius: 18px;
+  }
+  .bar-title h2 {
+    font-size: 19px;
+  }
+  .station-item {
+    gap: 5px;
+    font-size: 14px;
+  }
+  .station-item button {
+    font-size: 12px;
+    padding: 7px 6px;
+  }
+  .station-item .tag {
+    font-size: 11px;
+    min-width: 18px;
+    padding: 2px 4px;
+  }
+  .transfer {
+    gap: 2px;
+    max-width: 80px;
+  }
+  .panel-actions {
+    gap: 8px;
+  }
+  .panel-actions button {
+    padding: 0 10px;
+    font-size: 15px;
+  }
+  .stats > div {
+    font-size: 12px;
+  }
+  .stats b {
+    font-size: 16px;
+  }
+  table {
+    font-size: 12px;
+  }
+  th,
+  td {
+    padding: 8px 3px;
+  }
+  .summary-line {
+    font-size: 14px;
+  }
+  .rank strong {
+    font-size: 38px;
+  }
+  .rank b {
+    font-size: 19px;
+  }
+  .row {
+    gap: 10px;
+  }
+  .row span {
+    font-size: 14px;
+  }
+  .details {
+    max-height: 38vh;
+  }
+}
+@media (max-width: 680px) and (orientation: portrait) and (max-height: 750px) {
+  .scene {
+    flex-basis: 166px;
+  }
+  .driving .scene {
+    flex-basis: 172px;
+  }
+  #wordmark {
+    top: calc(env(safe-area-inset-top) + 46px);
+  }
+  .sky-ui {
+    padding-top: calc(env(safe-area-inset-top) + 6px);
+  }
+  .glass {
+    height: 36px;
+  }
+  .circle {
+    width: 36px;
+  }
+  #menu {
+    padding: 10px 0 12px;
+    gap: 10px;
+  }
+  .cap {
+    margin-bottom: 8px;
+  }
+  #direction {
+    min-height: 62px;
+  }
+  .departure {
+    margin-top: 10px;
+  }
+  #drive {
+    padding: 12px 0;
+  }
+  .driving .sky-ui,
+  .driving nav {
+    padding-top: 0;
+    top: calc(env(safe-area-inset-top) + 8px);
+  }
+  .driving nav {
+    top: 0;
+  }
+  #current {
+    top: 44px;
+  }
+  .journey-route {
+    font-size: 12px;
+  }
+  .next-line {
+    margin-top: 4px;
+  }
+  #direction .long {
+    font-size: 13px;
+  }
+}
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 680px) {
+  #full,
+  #crossings {
+    display: none;
+  }
+  #journey {
+    max-width: 49%;
+    padding: 5px 8px;
+  }
+  .next-line {
+    margin-top: 1px;
+    width: auto;
+    display: flex;
+  }
+  #next-name {
+    font-size: 14px;
+  }
+  .next-line > span:first-child {
+    font-size: 11px;
+  }
+  .sky-ui nav {
+    gap: 4px;
+  }
+  .driving nav {
+    position: static;
+  }
+  #current {
+    position: static;
+  }
+  #mileage {
+    border: none;
+  }
+  .driving .sky-ui {
+    display: flex;
+  }
+  .journey-route {
+    min-height: 20px;
+    font-size: 11px;
+  }
+  #wordmark {
+    position: static;
+  }
+  #direction .long {
+    font-size: 11px;
+  }
+  #start {
+    width: 40%;
+    font-size: 14px;
+  }
+  .info {
+    gap: 4px;
+  }
+  .tag {
+    font-size: 10px;
+    padding-inline: 4px;
+  }
+  #menu {
+    gap: 3vw;
+  }
+  .cap h2 {
+    font-size: 14px;
+  }
+  .line {
+    font-size: 15px;
+  }
+}
+@media (pointer: coarse) {
+  .practice {
+    min-height: 28px;
+    min-width: 98px;
+  }
+  .cap button {
+    position: relative;
+  }
+  .cap button::after {
+    content: '';
+    position: absolute;
+    inset: -5px -3px;
+  }
+  .line::before {
+    content: '';
+    position: absolute;
+    inset: -3px;
+  }
+  .row {
+    min-height: 54px;
+  }
+}
+.score,
+.end {
+  border-top: 7px solid var(--line);
+}
+.score .bar-title,
+.end .bar-title {
+  margin-bottom: 8px;
+}
+.end .bar-title {
+  margin-bottom: 12px;
+}
+.details:focus-visible {
+  outline: 2px solid #a1c5df;
+  outline-offset: 1px;
+  border-radius: 5px;
+}
+.details td {
+  padding-block: 7px;
+}
+.details td + td,
+.details th {
+  white-space: nowrap;
+}
+.details td small {
+  line-height: 1.25;
+  margin-top: 2px;
+}
+.details table {
+  line-height: 1.3;
+}
+.details tr:last-child td {
+  border-bottom: 0;
+}
+@media (max-width: 560px) {
+  .details th {
+    white-space: normal;
+    font-size: 11px;
+  }
+  .details th:last-child {
+    min-width: 32px;
+  }
+  .details td {
+    font-size: 11.5px;
+  }
+  .details td small {
+    font-size: 11px;
+  }
+  .end .card-top {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .end .summary-line > span {
+    white-space: nowrap;
+  }
+  .end .summary-line b {
+    min-width: 0;
+    text-align: center;
+  }
+  .end .card-top small {
+    font-size: 13px;
+  }
+  .rank {
+    gap: 8px;
+  }
+  .links button {
+    padding-inline: 6px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  #current {
+    background: #edf9ffe6;
+    padding: 5px 8px;
+    border-radius: 10px;
+  }
+  #journey {
+    background: #edf9ffed;
+    padding: 8px 9px;
+    border-radius: 12px;
+  }
+  .next-line {
+    width: auto;
+  }
+  .journey-route {
+    min-height: 22px;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .journey-route .tag {
+    font-size: 12px;
+  }
+  .next-line {
+    margin-top: 4px;
+  }
+  #next-name {
+    font-size: clamp(15px, 4.7vw, 24px);
+    text-wrap: balance;
+    line-height: 1.25;
+  }
+  #journey {
+    max-width: calc(100% - 123px);
+  }
+  .journey-route {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  #mileage {
+    font-size: 10.5px;
+  }
+}
+@media (max-width: 680px) and (orientation: portrait) and (max-height: 740px) {
+  #wordmark {
+    padding: 5px 9px 7px;
+    top: calc(env(safe-area-inset-top) + 48px);
+    background: #e5f6ffbd;
+    left: -4px;
+    border-radius: 8px;
+  }
+  h1 {
+    font-size: 5.75vw;
+  }
+  #wordmark div {
+    font-size: max(7px, 1.68vw);
+    letter-spacing: 0.24em;
+  }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .scene {
+    flex-basis: 141px;
+  }
+  .details {
+    max-height: none;
+  }
+  dialog {
+    max-height: 94dvh;
+    padding: 15px 22px;
+  }
+  .score {
+    width: min(96vw, 690px);
+    display: none;
+  }
+  .score[open] {
+    display: grid;
+    grid-template-columns: 0.96fr 1.04fr;
+    gap: 6px 20px;
+  }
+  .score .bar-title,
+  .score .card-top,
+  .score .loss,
+  .score p {
+    grid-column: 1;
+    margin: 0;
+    padding: 0;
+  }
+  .score .scorebox {
+    grid-column: 2;
+    grid-row: 1/5;
+    align-self: center;
+  }
+  .score .panel-actions {
+    grid-column: 1/-1;
+    margin-top: 8px;
+  }
+  .score .pair {
+    font-size: 13px;
+  }
+  .bar-title h2 {
+    font-size: 18px;
+  }
+  .score .rank strong {
+    font-size: 33px;
+  }
+  .score .rank b {
+    font-size: 17px;
+  }
+  .score .card-top small,
+  .score p,
+  .score .loss span {
+    font-size: 12px;
+  }
+  .score .panel-actions button {
+    min-height: 44px;
+  }
+  .end .panel-actions {
+    position: sticky;
+    bottom: -15px;
+    background: #f9fcff;
+    padding: 10px 0;
+    margin-top: 5px;
+  }
+  .end {
+    padding-bottom: 14px;
+  }
+  .score .loss span {
+    padding: 3px 6px;
+  }
+  .score .rank {
+    gap: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+</style>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true">
+    <defs>
+      <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+      <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
+      <symbol id="book" viewBox="0 0 24 24"><path d="M12 7Q8 4 2 5v14q6-1 10 2 4-3 10-2V5q-6-1-10 2v14"/></symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+      <symbol id="shrink" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></symbol>
+      <symbol id="metro" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="16" rx="4"/><path d="M4 11h16M8 18.5l-3 3m11-3 3 3M8 15h.5M16 15h-.5M12 3v8"/></symbol>
+      <symbol id="map" viewBox="0 0 24 24"><path d="M7 5h9a3.5 3.5 0 0 1 0 7H8a3.5 3.5 0 0 0 0 7h9"/><circle cx="5" cy="5" r="2.2"/><circle cx="19" cy="19" r="2.2"/></symbol>
+      <symbol id="swap-icon" viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></symbol>
+      <symbol id="right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4.9Q6 3.3 7.6 4l12.1 7q1.7 1 0 2L7.6 20Q6 20.7 6 19z"/></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+      <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4.4" d="M8 5v14M16 5v14"/></symbol>
+      <symbol id="power" viewBox="0 0 24 24"><path stroke-width="2.7" d="m5 12 7-7 7 7M5 19l7-7 7 7"/></symbol>
+      <symbol id="brake" viewBox="0 0 24 24"><path stroke-width="2.4" d="m5 5 7 7 7-7M5 12l7 7 7-7"/></symbol>
+      <symbol id="door" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M12 3v18M8 10v4m8-4v4"/></symbol>
+      <symbol id="again" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></symbol>
+      <symbol id="home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v11h5v-6h4v6h5V10"/></symbol>
+      <symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+      <symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4c6-5 8 4 15 0v10c-7 4-9-5-15 0"/></symbol>
+    </defs>
+  </svg>
+  <main id="game">
+    <div class="scene">
+      <canvas id="view" aria-label="上海江景与地铁侧视动画"></canvas>
+      <div class="sky-ui wrap">
+        <div id="wordmark">
+          <h1>上海地铁驾驶模拟器<span class="stripes"><i></i><i></i><i></i></span></h1>
+          <div lang="en">SHANGHAI METRO SIMULATOR</div>
+        </div>
+        <div id="journey" hidden>
+          <div class="journey-route"><span class="tag" id="route-name"></span><span id="dir-name"></span></div>
+          <div class="next-line"><span>下一站</span><strong id="next-name"></strong><span id="crossings"></span></div>
+        </div>
+        <nav>
+          <div id="current" class="glass" hidden><span><svg><use href="#clock"/></svg><b id="timer">00:00</b></span><span id="mileage"></span></div>
+          <button id="help" class="glass" aria-label="驾驶指南"><svg><use href="#book"/></svg>驾驶指南</button>
+          <button id="volume" class="glass circle" aria-label="声音设置"><svg><use href="#sound"/></svg></button>
+          <button id="full" class="glass circle" aria-label="全屏"><svg><use href="#expand"/></svg></button>
+          <button id="pauseBtn" class="glass circle" aria-label="暂停" hidden><svg><use href="#pause"/></svg></button>
+        </nav>
+      </div>
+      <div id="notice" role="status" hidden></div>
+    </div>
+    <div class="console">
+      <div class="wrap" id="menu">
+        <section class="selector">
+          <div class="cap"><h2><svg><use href="#metro"/></svg>选择线路</h2><span class="muted" id="total-lines"></span></div>
+          <div id="lines" role="group" aria-label="线路列表"></div>
+        </section>
+        <section class="path">
+          <div class="cap"><h2><svg><use href="#map"/></svg>行驶方向</h2><button id="branch" hidden></button><button id="show-route">全线站点<svg><use href="#right"/></svg></button></div>
+          <div id="direction">
+            <div><small id="from-label">始发站</small><b id="from"></b></div>
+            <button id="swap" aria-label="切换方向" title="切换方向"><svg><use href="#swap-icon"/></svg></button>
+            <div><small id="to-label">终点站</small><b id="to"></b></div>
+          </div>
+          <div class="departure">
+            <div><div class="info"><span class="tag" id="badge"></span><span id="numbers"></span></div>
+              <label class="practice"><input type="checkbox" id="practice" class="switch">单站练习</label>
+            </div>
+            <button id="start" class="primary"><svg><use href="#play"/></svg>开始驾驶</button>
+          </div>
+        </section>
+      </div>
+      <div id="drive" class="wrap" hidden>
+        <div id="dial">
+          <svg viewBox="0 0 252 182" class="gauge" aria-hidden="true"><path id="track-arc"/><path id="speed-arc"/><path id="marks"/><path id="limit-mark"/></svg>
+          <div class="readout"><b id="speed">0</b><span>km/h</span></div>
+          <div class="limits"><span>限速 <b id="limit"></b></span><span>最高 <b id="vmax"></b></span></div>
+        </div>
+        <div id="guidance">
+          <div id="dist-row"><div><span id="step"></span><span id="state"></span></div><div><small id="dist-label">距停车标</small><b id="distance"></b></div></div>
+          <div id="scale"><i id="progress"></i><i id="marker"></i><i id="dot"></i></div>
+          <div class="forecast"><span id="predict"></span><span id="target-time"></span></div>
+          <div id="hint" role="status"></div>
+        </div>
+        <div id="controls">
+          <button id="brakeKey" data-hold="brake"><svg><use href="#brake"/></svg><b>制动</b><kbd>S / ↓</kbd></button>
+          <button id="powerKey" data-hold="power"><svg><use href="#power"/></svg><b>加速</b><kbd>W / ↑</kbd></button>
+          <button id="doorKey"><svg><use href="#door"/></svg><b>开门</b><kbd>Space</kbd></button>
+        </div>
+      </div>
+    </div>
+  </main>
+  <dialog id="panel" aria-labelledby="panel-title"></dialog>
+  <script>
+// lines.js
+// 上海轨道交通 · 2026-12-19 核对。站距是供模拟用的估算米数，非工程测量。
+// 站序：上海地铁首末班表、上海机场集团；估算依据：中文维基百科《上海地铁车站列表》贡献者。
+// https://zh.wikipedia.org/w/index.php?oldid=95548739 · 调整与来源见 DATA.md。
+// 逆向时同时反转 stops、meters 的副本。4 号线正序为内圈，逆序为外圈。
+window.LINES = [
+  {
+    id: "1", name: "1号线", color: "#e3002b",
+    routes: [
+      {
+        label: "主线",
+        stops: [
+          "莘庄", "外环路", "莲花路", "锦江乐园", "上海南站", "漕宝路", "上海体育馆",
+          "徐家汇", "衡山路", "常熟路", "陕西南路", "一大会址·黄陂南路", "人民广场", "新闸路",
+          "汉中路", "上海火车站", "中山北路", "延长路", "上海马戏城", "汶水路", "彭浦新村",
+          "共康路", "通河新村", "呼兰路", "共富新村", "宝安公路", "友谊西路", "富锦路"
+        ],
+        meters: [
+          1303, 1459, 1633, 2089, 1661, 1534, 1278, 1473, 1156, 939, 1407, 1558,
+          920, 975, 799, 1371, 1482, 996, 1433, 1563, 1397, 1425, 1030, 1777,
+          1643, 1314, 1274
+        ]
+      }
+    ]
+  },
+  {
+    id: "2", name: "2号线", color: "#8cc220",
+    routes: [
+      {
+        label: "主线",
+        stops: [
+          "蟠祥路·国家会计学院", "国家会展中心", "虹桥火车站", "虹桥2号航站楼", "淞虹路", "北新泾", "威宁路",
+          "娄山关路", "中山公园", "江苏路", "静安寺", "南京西路", "人民广场", "南京东路",
+          "陆家嘴", "浦东南路", "世纪大道", "上海科技馆", "世纪公园", "龙阳路", "张江高科",
+          "金科路", "广兰路", "唐镇", "创新中路", "华夏东路", "川沙", "凌空路",
+          "远东大道", "海天三路", "浦东1号2号航站楼"
+        ],
+        meters: [
+          1640, 1842, 690, 5921, 1367, 1260, 1661, 1618, 1466, 1425, 1490, 1330,
+          1125, 1834, 1367, 1245, 1810, 1454, 1100, 2940, 1393, 2055, 3393, 1788,
+          2100, 2756, 2595, 3070, 5918, 2287
+        ]
+      }
+    ]
+  },
+  {
+    id: "3", name: "3号线", color: "#fcd600",
+    routes: [
+      {
+        label: "主线",
+        stops: [
+          "上海南站", "石龙路", "龙漕路", "漕溪路", "宜山路", "虹桥路", "延安西路",
+          "中山公园", "金沙江路", "曹杨路", "镇坪路", "中潭路", "上海火车站", "宝山路",
+          "东宝兴路", "虹口足球场", "赤峰路", "大柏树", "江湾镇", "殷高西路", "长江南路",
+          "淞发路", "张华浜", "淞滨路", "水产路", "宝杨路", "友谊路", "铁力路",
+          "江杨北路"
+        ],
+        meters: [
+          1314, 1484, 1025, 1538, 1309, 1461, 1101, 1507, 903, 1373, 1473, 1727,
+          2017, 1073, 1311, 1150, 911, 1800, 1603, 1515, 1690, 1513, 1540, 1241,
+          1755, 1029, 1704, 2081
+        ]
+      }
+    ]
+  },
+  {
+    id: "4", name: "4号线", color: "#461d84",
+    routes: [
+      {
+        label: "环线",
+        stops: [
+          "宜山路", "虹桥路", "延安西路", "中山公园", "金沙江路", "曹杨路", "镇坪路",
+          "中潭路", "上海火车站", "宝山路", "海伦路", "临平路", "大连路", "杨树浦路",
+          "浦东大道", "世纪大道", "向城路", "蓝村路", "塘桥", "南浦大桥", "西藏南路",
+          "鲁班路", "大木桥路", "东安路", "上海体育场", "上海体育馆", "宜山路"
+        ],
+        meters: [
+          1323, 1461, 1101, 1507, 903, 1373, 1473, 1727, 2017, 1543, 1064, 1200,
+          822, 1369, 1466, 907, 1322, 1152, 2163, 1208, 1402, 1312, 883, 1220,
+          685, 1144
+        ]
+      }
+    ]
+  },
+  {
+    id: "5", name: "5号线", color: "#944d9a",
+    routes: [
+      {
+        label: "主线",
+        stops: [
+          "莘庄", "春申路", "银都路", "颛桥", "北桥", "剑川路", "东川路",
+          "江川路", "西渡", "萧塘", "奉浦大道", "环城东路", "望园路", "金海湖",
+          "奉贤新城"
+        ],
+        meters: [
+          1588, 1075, 2757, 2551, 2176, 969, 1487, 1996, 2747, 2741, 2342, 1899,
+          1216, 1654
+        ]
+      },
+      {
+        label: "支线",
+        stops: [
+          "莘庄", "春申路", "银都路", "颛桥", "北桥", "剑川路", "东川路",
+          "金平路", "华宁路", "文井路", "闵行开发区"
+        ],
+        meters: [
+          1588, 1075, 2757, 2551, 2176, 969, 1459, 1487, 1446, 1105
+        ]
+      }
+    ]
+  },
+  {
+    id: "6", name: "6号线", color: "#d40068",
+    routes: [
+      {
+        label: "主线",
+        stops: [
+          "东方体育中心", "灵岩南路", "上南路", "华夏西路", "高青路", "东明路", "高科西路",
+          "临沂新村", "上海儿童医学中心", "蓝村路", "浦电路", "世纪大道", "源深体育中心", "民生路",
+          "北洋泾路", "德平路", "云山路", "金桥路", "博兴路", "五莲路", "巨峰路",
+          "东靖路", "五洲大道", "洲海路", "外高桥保税区南", "航津路", "外高桥保税区北", "港城路"
+        ],
+        meters: [
+          1527, 1093, 793, 1419, 1510, 1454, 1172, 1286, 1052, 965, 1037, 890,
+          907, 917, 1330, 982, 1156, 856, 946, 961, 1110, 1319, 1075, 2038,
+          1706, 1535, 1621
+        ]
+      }
+    ]
+  },
+  {
+    id: "7", name: "7号线", color: "#ed6f00",
+    routes: [
+      {
+        label: "主线",
+        stops: [
+          "美兰湖", "罗南新村", "潘广路", "刘行", "顾村公园", "祁华路", "上海大学",
+          "南陈路", "上大路", "场中路", "大场镇", "行知路", "大华三路", "新村路",
+          "岚皋路", "镇坪路", "长寿路", "昌平路", "静安寺", "常熟路", "肇嘉浜路",
+          "东安路", "龙华中路", "后滩", "长清路", "耀华路", "云台路", "高科西路",
+          "杨高南路", "锦绣路", "芳华路", "龙阳路", "花木路"
+        ],
+        meters: [
+          1347, 2830, 980, 1700, 2709, 1691, 937, 1343, 1346, 1232, 1037, 1291,
+          1115, 844, 1587, 1015, 831, 1321, 1091, 1685, 979, 728, 2247, 1263,
+          926, 703, 1073, 1503, 1413, 1443, 1840, 1375
+        ]
+      }
+    ]
+  },
+  {
+    id: "8", name: "8号线", color: "#0094d8",
+    routes: [
+      {
+        label: "主线",
+        stops: [
+          "沈杜公路", "联航路", "江月路", "浦江镇", "芦恒路", "凌兆新村", "东方体育中心",
+          "杨思", "成山路", "耀华路", "中华艺术宫", "西藏南路", "陆家浜路", "老西门",
+          "大世界", "人民广场", "曲阜路", "中兴路", "西藏北路", "虹口足球场", "曲阳路",
+          "四平路", "鞍山新村", "江浦路", "黄兴路", "延吉中路", "黄兴公园", "翔殷路",
+          "嫩江路", "市光路"
+        ],
+        meters: [
+          1442, 1050, 1423, 2455, 2733, 1320, 1593, 1198, 908, 744, 2041, 1163,
+          825, 1004, 761, 1081, 1235, 1226, 1277, 1480, 1057, 828, 878, 1049,
+          1273, 926, 1048, 1080, 882
+        ]
+      }
+    ]
+  },
+  {
+    id: "9", name: "9号线", color: "#87caed",
+    routes: [
+      {
+        label: "主线",
+        stops: [
+          "上海松江站", "醉白池", "松江体育中心", "松江新城", "松江大学城", "洞泾", "佘山",
+          "泗泾", "九亭", "中春路", "七宝", "星中路", "合川路", "漕河泾开发区",
+          "桂林路", "宜山路", "徐家汇", "肇嘉浜路", "嘉善路", "打浦桥", "马当路",
+          "陆家浜路", "小南门", "商城路", "世纪大道", "杨高中路", "芳甸路", "蓝天路",
+          "台儿庄路", "金桥", "金吉路", "金海路", "顾唐路", "民雷路", "曹路"
+        ],
+        meters: [
+          1795, 1737, 1583, 2642, 3381, 2205, 3868, 6246, 2263, 1305, 1880, 1856,
+          1335, 2032, 1687, 1505, 1389, 1063, 875, 842, 945, 1475, 2398, 979,
+          2435, 1065, 2121, 2306, 1545, 1697, 1024, 1710, 1125, 1506
+        ]
+      }
+    ]
+  },
+  {
+    id: "10", name: "10号线", color: "#c6afd4",
+    routes: [
+      {
+        label: "主线",
+        stops: [
+          "基隆路", "港城路", "高桥", "高桥西", "双江路", "国帆路", "新江湾城",
+          "殷高东路", "三门路", "江湾体育场", "五角场", "国权路", "同济大学", "四平路",
+          "邮电新村", "海伦路", "四川北路", "天潼路", "南京东路", "豫园", "老西门",
+          "一大会址·新天地", "陕西南路", "上海图书馆", "交通大学", "虹桥路", "宋园路", "伊犁路",
+          "水城路", "龙溪路", "上海动物园", "虹桥1号航站楼", "虹桥2号航站楼", "虹桥火车站"
+        ],
+        meters: [
+          1548, 1146, 1307, 972, 3537, 1323, 815, 990, 1284, 629, 1030, 844,
+          974, 980, 1181, 944, 973, 672, 1197, 1401, 880, 1591, 1618, 1145,
+          1288, 1053, 800, 1167, 1303, 1244, 2016, 2026, 696
+        ]
+      },
+      {
+        label: "支线",
+        stops: [
+          "基隆路", "港城路", "高桥", "高桥西", "双江路", "国帆路", "新江湾城",
+          "殷高东路", "三门路", "江湾体育场", "五角场", "国权路", "同济大学", "四平路",
+          "邮电新村", "海伦路", "四川北路", "天潼路", "南京东路", "豫园", "老西门",
+          "一大会址·新天地", "陕西南路", "上海图书馆", "交通大学", "虹桥路", "宋园路", "伊犁路",
+          "水城路", "龙溪路", "龙柏新村", "紫藤路", "航中路"
+        ],
+        meters: [
+          1548, 1146, 1307, 972, 3537, 1323, 815, 990, 1284, 629, 1030, 844,
+          974, 980, 1181, 944, 973, 672, 1197, 1401, 880, 1591, 1618, 1145,
+          1288, 1053, 800, 1167, 1303, 2253, 1286, 1121
+        ]
+      }
+    ]
+  },
+  {
+    id: "11", name: "11号线", color: "#871c2b",
+    routes: [
+      {
+        label: "主线",
+        stops: [
+          "迪士尼", "康新公路", "秀沿路", "罗山路", "御桥", "康恒路", "浦三路",
+          "三林东", "三林", "东方体育中心", "龙耀路", "云锦路", "龙华", "上海游泳馆",
+          "徐家汇", "交通大学", "江苏路", "隆德路", "曹杨路", "枫桥路", "真如",
+          "上海西站", "李子园", "祁连山路", "武威路", "桃浦新村", "南翔", "陈翔公路",
+          "马陆", "嘉定新城", "白银路", "嘉定西", "嘉定北"
+        ],
+        meters: [
+          5074, 2301, 1797, 2509, 1816, 1405, 1613, 1126, 3516, 2164, 934, 945,
+          1466, 1764, 905, 2654, 1357, 1012, 722, 1119, 1578, 1310, 1380, 1278,
+          1637, 3237, 2186, 3660, 2896, 1887, 3919, 1944
+        ]
+      },
+      {
+        label: "支线",
+        stops: [
+          "迪士尼", "康新公路", "秀沿路", "罗山路", "御桥", "康恒路", "浦三路",
+          "三林东", "三林", "东方体育中心", "龙耀路", "云锦路", "龙华", "上海游泳馆",
+          "徐家汇", "交通大学", "江苏路", "隆德路", "曹杨路", "枫桥路", "真如",
+          "上海西站", "李子园", "祁连山路", "武威路", "桃浦新村", "南翔", "陈翔公路",
+          "马陆", "嘉定新城", "上海赛车场", "昌吉东路", "上海汽车城", "安亭", "兆丰路",
+          "光明路", "花桥"
+        ],
+        meters: [
+          5074, 2301, 1797, 2509, 1816, 1405, 1613, 1126, 3516, 2164, 934, 945,
+          1466, 1764, 905, 2654, 1357, 1012, 722, 1119, 1578, 1310, 1380, 1278,
+          1637, 3237, 2186, 3660, 2896, 3087, 5515, 2218, 1811, 1129, 3300, 1267
+        ]
+      }
+    ]
+  },
+  {
+    id: "12", name: "12号线", color: "#007a60",
+    routes: [
+      {
+        label: "主线",
+        stops: [
+          "七莘路", "虹莘路", "顾戴路", "东兰路", "虹梅路", "虹漕路", "桂林公园",
+          "漕宝路", "龙漕路", "龙华", "龙华中路", "大木桥路", "嘉善路", "陕西南路",
+          "南京西路", "汉中路", "曲阜路", "天潼路", "国际客运中心", "提篮桥", "大连路",
+          "江浦公园", "宁国路", "隆昌路", "爱国路", "复兴岛", "东陆路", "巨峰路",
+          "杨高北路", "金京路", "申江路", "金海路"
+        ],
+        meters: [
+          1778, 1177, 1823, 1010, 1155, 965, 1284, 1030, 1124, 1298, 1452, 975,
+          1605, 1385, 1610, 1283, 1039, 1705, 883, 814, 1255, 952, 1413, 914,
+          833, 1732, 1055, 1271, 1165, 1118, 2803
+        ]
+      }
+    ]
+  },
+  {
+    id: "13", name: "13号线", color: "#e999c0",
+    routes: [
+      {
+        label: "主线",
+        stops: [
+          "金运路", "金沙江西路", "丰庄", "祁连山南路", "真北路", "大渡河路", "金沙江路",
+          "隆德路", "武宁路", "长寿路", "江宁路", "汉中路", "自然博物馆", "南京西路",
+          "淮海中路", "一大会址·新天地", "马当路", "世博会博物馆", "世博大道", "长清路", "成山路",
+          "东明路", "华鹏路", "下南路", "北蔡", "陈春路", "莲溪路", "华夏中路",
+          "中科路", "学林路", "张江路"
+        ],
+        meters: [
+          1281, 2090, 1209, 1503, 1203, 1676, 1216, 864, 1009, 759, 1592, 626,
+          887, 955, 1210, 622, 1555, 1651, 1056, 983, 1397, 1464, 1361, 1128,
+          980, 1239, 1589, 2060, 1308, 1557
+        ]
+      }
+    ]
+  },
+  {
+    id: "14", name: "14号线", color: "#616020",
+    routes: [
+      {
+        label: "主线",
+        stops: [
+          "封浜", "乐秀路", "临洮路", "嘉怡路", "定边路", "真新新村", "真光路",
+          "铜川路", "真如", "中宁路", "曹杨路", "武宁路", "武定路", "静安寺",
+          "一大会址·黄陂南路", "大世界", "豫园", "陆家嘴", "浦东南路", "浦东大道", "源深路",
+          "昌邑路", "歇浦路", "云山路", "蓝天路", "黄杨路", "云顺路", "浦东足球场",
+          "金粤路", "桂桥路"
+        ],
+        meters: [
+          1721, 1627, 1471, 1690, 950, 1144, 1268, 876, 1117, 974, 1161, 761,
+          1179, 2944, 803, 950, 1465, 1070, 656, 1172, 885, 1347, 2822, 1271,
+          1917, 949, 1524, 1315, 1170
+        ]
+      }
+    ]
+  },
+  {
+    id: "15", name: "15号线", color: "#c8b38e",
+    routes: [
+      {
+        label: "主线",
+        stops: [
+          "顾村公园", "锦秋路", "丰翔路", "南大路", "祁安路", "古浪路", "武威东路",
+          "上海西站", "铜川路", "梅岭北路", "大渡河路", "长风公园", "娄山关路", "红宝石路",
+          "姚虹路", "吴中路", "桂林路", "桂林公园", "上海南站", "华东理工大学", "罗秀路",
+          "朱梅路", "景洪路", "虹梅南路", "景西路", "曙建路", "双柏路", "元江路",
+          "永德路", "紫竹高新区"
+        ],
+        meters: [
+          2799, 1328, 994, 1182, 1293, 1035, 1657, 1416, 862, 1221, 784, 1487,
+          1606, 1397, 1275, 1023, 862, 1828, 1623, 1550, 866, 1214, 1693, 1443,
+          1190, 923, 2467, 2856, 1849
+        ]
+      }
+    ]
+  },
+  {
+    id: "16", name: "16号线", color: "#98d1c0",
+    routes: [
+      {
+        label: "主线",
+        stops: [
+          "龙阳路", "华夏中路", "罗山路", "周浦东", "鹤沙航城", "航头东", "新场",
+          "野生动物园", "惠南", "惠南东", "书院", "临港大道", "滴水湖"
+        ],
+        meters: [
+          4355, 2676, 4977, 3609, 2594, 3660, 4843, 6038, 5756, 10671, 7082, 2558
+        ]
+      }
+    ]
+  },
+  {
+    id: "17", name: "17号线", color: "#bb796f",
+    routes: [
+      {
+        label: "主线",
+        stops: [
+          "虹桥火车站", "国家会展中心", "蟠龙路", "徐盈路", "徐泾北城", "嘉松中路", "赵巷",
+          "汇金路", "青浦新城", "漕盈路", "淀山湖大道", "朱家角", "东方绿舟", "西岑"
+        ],
+        meters: [
+          2523, 1500, 2536, 1208, 2240, 3057, 3880, 2515, 2810, 3857, 5838, 2807,
+          6315
+        ]
+      }
+    ]
+  },
+  {
+    id: "18", name: "18号线", color: "#c09453",
+    routes: [
+      {
+        label: "主线",
+        stops: [
+          "康文路", "呼兰路", "爱辉路", "长江西路", "通南路", "长江南路", "殷高路",
+          "上海财经大学", "复旦大学", "国权路", "抚顺路", "江浦路", "江浦公园", "平凉路",
+          "丹阳路", "昌邑路", "民生路", "杨高中路", "迎春路", "龙阳路", "芳芯路",
+          "北中路", "莲溪路", "御桥", "康桥", "周浦", "繁荣路", "沈梅路",
+          "鹤涛路", "下沙", "航头"
+        ],
+        meters: [
+          1574, 1366, 3020, 964, 1189, 1485, 1536, 1346, 1422, 815, 1072, 1118,
+          709, 748, 1434, 1189, 928, 633, 2275, 1124, 954, 1509, 1342, 3030,
+          2207, 1358, 1549, 2322, 1996, 2008
+        ]
+      }
+    ]
+  },
+  {
+    id: "PJ", name: "浦江线", color: "#b5b6b6",
+    routes: [
+      {
+        label: "主线",
+        stops: [
+          "沈杜公路", "三鲁公路", "闵瑞路", "浦航路", "东城一路", "汇臻路"
+        ],
+        meters: [
+          1972, 1013, 776, 1181, 1352
+        ]
+      }
+    ]
+  },
+  {
+    id: "MF", name: "磁浮线", color: "#1c5f5b",
+    routes: [
+      {
+        label: "主线",
+        stops: [
+          "龙阳路", "浦东1号2号航站楼"
+        ],
+        meters: [
+          29863
+        ]
+      }
+    ]
+  },
+  {
+    id: "JC", name: "市域机场线", color: "#cccccc",
+    routes: [
+      {
+        label: "主线",
+        stops: [
+          "虹桥2号航站楼", "中春路", "景洪路", "三林南", "康桥东", "上海国际旅游度假区", "浦东1号2号航站楼"
+        ],
+        meters: [
+          5200, 14692, 4703, 12655, 6288, 14984
+        ]
+      }
+    ]
+  }
+];
+
+// 按规范站名索引，含本线、共线站及出站换乘；不表示可直接同站台换车。
+window.TRANSFERS = {
+  "莘庄": ["1", "5"],
+  "上海南站": ["1", "3", "15"],
+  "漕宝路": ["1", "12"],
+  "上海体育馆": ["1", "4"],
+  "徐家汇": ["1", "9", "11"],
+  "常熟路": ["1", "7"],
+  "陕西南路": ["1", "10", "12"],
+  "一大会址·黄陂南路": ["1", "14"],
+  "人民广场": ["1", "2", "8"],
+  "汉中路": ["1", "12", "13"],
+  "上海火车站": ["1", "3", "4"],
+  "呼兰路": ["1", "18"],
+  "国家会展中心": ["2", "17"],
+  "虹桥火车站": ["2", "10", "17"],
+  "虹桥2号航站楼": ["2", "10", "JC"],
+  "娄山关路": ["2", "15"],
+  "中山公园": ["2", "3", "4"],
+  "江苏路": ["2", "11"],
+  "静安寺": ["2", "7", "14"],
+  "南京西路": ["2", "12", "13"],
+  "南京东路": ["2", "10"],
+  "陆家嘴": ["2", "14"],
+  "浦东南路": ["2", "14"],
+  "世纪大道": ["2", "4", "6", "9"],
+  "龙阳路": ["2", "7", "16", "18", "MF"],
+  "浦东1号2号航站楼": ["2", "MF", "JC"],
+  "龙漕路": ["3", "12"],
+  "宜山路": ["3", "4", "9"],
+  "虹桥路": ["3", "4", "10"],
+  "延安西路": ["3", "4"],
+  "金沙江路": ["3", "4", "13"],
+  "曹杨路": ["3", "4", "11", "14"],
+  "镇坪路": ["3", "4", "7"],
+  "中潭路": ["3", "4"],
+  "宝山路": ["3", "4"],
+  "虹口足球场": ["3", "8"],
+  "长江南路": ["3", "18"],
+  "海伦路": ["4", "10"],
+  "大连路": ["4", "12"],
+  "浦东大道": ["4", "14"],
+  "蓝村路": ["4", "6"],
+  "西藏南路": ["4", "8"],
+  "大木桥路": ["4", "12"],
+  "东安路": ["4", "7"],
+  "东方体育中心": ["6", "8", "11"],
+  "东明路": ["6", "13"],
+  "高科西路": ["6", "7"],
+  "民生路": ["6", "18"],
+  "云山路": ["6", "14"],
+  "巨峰路": ["6", "12"],
+  "港城路": ["6", "10"],
+  "顾村公园": ["7", "15"],
+  "长寿路": ["7", "13"],
+  "肇嘉浜路": ["7", "9"],
+  "龙华中路": ["7", "12"],
+  "长清路": ["7", "13"],
+  "耀华路": ["7", "8"],
+  "沈杜公路": ["8", "PJ"],
+  "成山路": ["8", "13"],
+  "陆家浜路": ["8", "9"],
+  "老西门": ["8", "10"],
+  "大世界": ["8", "14"],
+  "曲阜路": ["8", "12"],
+  "四平路": ["8", "10"],
+  "江浦路": ["8", "18"],
+  "中春路": ["9", "JC"],
+  "桂林路": ["9", "15"],
+  "嘉善路": ["9", "12"],
+  "马当路": ["9", "13"],
+  "杨高中路": ["9", "18"],
+  "蓝天路": ["9", "14"],
+  "金海路": ["9", "12"],
+  "交通大学": ["10", "11"],
+  "一大会址·新天地": ["10", "13"],
+  "豫园": ["10", "14"],
+  "天潼路": ["10", "12"],
+  "国权路": ["10", "18"],
+  "上海西站": ["11", "15"],
+  "真如": ["11", "14"],
+  "隆德路": ["11", "13"],
+  "龙华": ["11", "12"],
+  "御桥": ["11", "18"],
+  "罗山路": ["11", "16"],
+  "桂林公园": ["12", "15"],
+  "江浦公园": ["12", "18"],
+  "大渡河路": ["13", "15"],
+  "武宁路": ["13", "14"],
+  "莲溪路": ["13", "18"],
+  "华夏中路": ["13", "16"],
+  "铜川路": ["14", "15"],
+  "昌邑路": ["14", "18"],
+  "景洪路": ["15", "JC"]
+};
+
+</script>
+  <script>
+// drive.js
+/* 区间物理：内部使用米、秒和 m/s；界面速度为 km/h。 */
+(() => {
+  'use strict';
+  const clamp = (n, a, b) => Math.max(a, Math.min(n, b));
+  const ZONE = 12,
+    RESPONSE = 0.38;
+
+  function routeFor(line, branch = 0, reverse = false, start = 0, single = false) {
+    const r = line.routes[branch],
+      names = [...r.stops],
+      d = [...r.meters];
+    if (reverse) {
+      names.reverse();
+      d.reverse();
+    }
+    const ring = names[0] === names.at(-1);
+    start = clamp(start, 0, names.length - 2);
+    if (ring && start) {
+      names.pop();
+      names.push(...names.splice(0, start));
+      names.push(names[0]);
+      d.push(...d.splice(0, start));
+    } else {
+      names.splice(0, start);
+      d.splice(0, start);
+    }
+    if (single) {
+      names.length = 2;
+      d.length = 1;
+    }
+    const km = [0];
+    d.forEach((m) => km.push(km.at(-1) + m));
+    const limit = { PJ: 60, MF: 300, JC: 160, 16: 120, 17: 100, 11: 100 }[line.id] || 80;
+    return {
+      line,
+      branch,
+      reverse,
+      names,
+      d,
+      km,
+      total: km.at(-1),
+      limit,
+      ring,
+      single,
+      direction: ring ? (reverse ? '外圈' : '内圈') : names.at(-1) + '方向',
+    };
+  }
+
+  function grade(n) {
+    return n >= 92
+      ? ['S', '优秀', '#087c66']
+      : n >= 80
+        ? ['A', '良好', '#1664b3']
+        : n >= 60
+          ? ['B', '合格', '#946116']
+          : ['C', '需要改进', '#c33441'];
+  }
+  class Ride {
+    constructor(route, play = () => {}) {
+      this.route = route;
+      this.play = play;
+      this.i = 1;
+      this.rows = [];
+      this.t = 0;
+      this.x = 0;
+      this.v = 0;
+      this.a = 0;
+      this.peak = 0;
+      this.mode = 'idle';
+      this.normal = route.limit > 120 ? 1.06 : 1.18;
+      this.decel = this.normal;
+      this.over = false;
+      this.enterLeg();
+    }
+    enterLeg() {
+      const r = this.route;
+      this.target = r.km[this.i];
+      this.legStart = this.x;
+      this.prevTime = this.t;
+      this.length = this.target - this.x;
+      this.running = this.v > 0;
+      this.emergencies = 0;
+      this.violations = 0;
+      this.over = false;
+      this.clearSince = -Infinity;
+      this.early = false;
+      this.entry = null;
+      this.phase = 'drive';
+      this.wasBraking = false;
+      this.near = false;
+      this.inZone = false;
+      // 计划时间：模拟正常起步、巡航、常用制动，再留站台微调余量。
+      const u = r.limit / 3.6,
+        start = this.v,
+        dragTime = 1 / 1.01 + 1 / this.normal;
+      const top = Math.min(u, Math.sqrt((2 * this.length + start ** 2 / 1.01) / dragTime));
+      this.plan = Math.round(
+        this.length / top +
+          (dragTime * top) / 2 -
+          start / 1.01 +
+          start ** 2 / (2 * top * 1.01) +
+          3 +
+          (this.length / u) * 0.025
+      );
+    }
+    get remaining() {
+      return this.target - this.x;
+    }
+    get speed() {
+      return this.v * 3.6;
+    }
+    get limit() {
+      const approach = 3.6 * Math.sqrt(2 * this.normal * (Math.max(0, this.remaining) + 14));
+      return Math.min(this.route.limit, 5 * Math.ceil(approach / 5));
+    }
+    get stopped() {
+      return !this.v && this.a <= 0;
+    }
+    get canOpen() {
+      return this.phase === 'drive' && this.stopped && Math.abs(this.remaining) <= ZONE;
+    }
+    get elapsed() {
+      return this.t - this.prevTime;
+    }
+    // 一阶响应下的停车距离。速度极低时对有限刹停时长做指数修正。
+    predict(b = this.decel) {
+      if (this.stopped) return 0;
+      const kick = (this.a + b) * RESPONSE,
+        effective = this.v + kick;
+      return Math.max(
+        0,
+        effective ** 2 / (2 * b) - kick * RESPONSE * (1 - Math.exp(-Math.max(0, effective) / (b * RESPONSE)))
+      );
+    }
+    get approach() {
+      return this.remaining <= Math.max(190, this.predict() + this.v * 6 + 40);
+    }
+    get instruction() {
+      const gap = this.remaining,
+        error = gap - this.predict(),
+        v = this.v;
+      if (this.canOpen) return ['good', '已停稳，开门上下客'];
+      if (this.stopped) return gap < 60 ? ['warn', '轻点加速，向前对标'] : ['', '按住加速，驶向下一站'];
+      if ((this.mode === 'emergency' || this.mode === 'brake') && error >= ZONE - 1)
+        return ['warn', '制动偏早，松开滑行'];
+      if (this.mode === 'emergency') return ['bad', '紧急制动中，保持制动'];
+      if (this.mode === 'brake' && error < -ZONE) return ['bad', '制动偏晚，保持制动'];
+      if (this.mode === 'brake') return ['good', '制动位置合适，保持至停稳'];
+      if (error <= clamp(v * 1.03, 3, 18) && v > 0.3)
+        return [error < -4 ? 'bad' : 'warn', '现在制动，按住至停稳'];
+      if (this.over) return ['bad', '已超速，轻踩制动'];
+      if (gap < ZONE && v <= 0.3) return ['warn', '制动停稳后开门'];
+      if (error < Math.max(20, v * 3.7))
+        return ['warn', this.mode === 'power' ? '松开加速，准备制动' : '接近制动点，准备制动'];
+      if (this.speed >= this.limit - 3) return ['good', '接近限速，松开滑行'];
+      if (this.approach) return ['', '即将进站，留意制动点'];
+      if (this.mode === 'coast' && this.speed < this.route.limit * 0.82) return ['', '速度偏低，可再次加速'];
+      return this.mode === 'power' ? ['', '正在加速，注意限速'] : ['', '自然滑行，可按需加速'];
+    }
+    tick(realSec, power, brake) {
+      if (this.phase !== 'drive') return;
+      if ((!this.running || this.canOpen) && !power) return;
+      if (!this.running) {
+        this.running = true;
+        this.play('launch');
+      }
+      if (brake && !this.wasBraking) {
+        const urgent = this.v > 6 && this.remaining < this.predict(this.normal) - ZONE;
+        this.decel = urgent ? this.normal * 1.47 : this.normal;
+        if (urgent) this.emergencies++;
+        if (this.v > 0.1) this.play(urgent ? 'emergency' : 'brake');
+      }
+      if (!brake) this.decel = this.normal;
+      this.wasBraking = brake;
+      // 远区间快速巡航；在制动决策点和对标区降低时间倍率。
+      const margin = this.remaining - this.predict();
+      const cruise = clamp((this.speed / this.route.limit - 0.56) * 2.5, 0, 1);
+      let rate = 3.6 + clamp((margin - 450) / 300, 0, 14) * cruise * (power ? 0.23 : 1);
+      if (margin < Math.max(30, this.v * 4.4))
+        rate = clamp(36 / Math.max(1, this.v), brake ? 1.5 : 0.43, 2.05);
+      if (this.remaining < 45) rate = 1.45;
+      if (this.remaining < 15) rate = 1.12;
+      const dt = Math.min(realSec, 0.1) * rate,
+        count = Math.ceil(dt * 60);
+      for (let j = 0; j < count && this.phase === 'drive'; j++) this.integrate(dt / count, power, brake);
+    }
+    integrate(h, power, brake) {
+      const old = this.v,
+        top = this.route.limit / 3.6;
+      const targetA = brake
+        ? -this.decel
+        : power
+          ? 1.26 - 0.47 * (old / top) ** 2
+          : -0.019 - 0.000018 * old * old;
+      this.a += (targetA - this.a) * (1 - Math.exp(-h / RESPONSE));
+      this.v = clamp(old + this.a * h, 0, top * 1.1);
+      if (this.v >= top * 1.1) this.a = Math.min(this.a, 0);
+      this.t += h;
+      this.x += ((this.v + old) * h) / 2;
+      this.peak = Math.max(this.peak, this.speed);
+      this.mode = brake ? (this.decel > this.normal ? 'emergency' : 'brake') : power ? 'power' : 'coast';
+      if (!this.v) {
+        this.a = 0;
+        this.mode = 'idle';
+      }
+      // 进站限速按 5 km/h 跳变。短暂回到限速内后再超限，合并到同一次事件。
+      if (!this.over && this.speed > this.limit + 3) {
+        if (this.t - this.clearSince > 2) {
+          this.violations++;
+          this.play('overspeed');
+        }
+        this.over = true;
+      }
+      if (this.over && this.speed <= this.limit) {
+        this.over = false;
+        this.clearSince = this.t;
+      }
+      if (!this.near && this.approach) {
+        this.near = true;
+        this.play('approach');
+      }
+      const gap = this.remaining;
+      if (!this.inZone && gap <= 65) {
+        this.inZone = true;
+        this.play('enter');
+      }
+      if (this.entry === null && gap <= ZONE) this.entry = this.speed;
+      if (old > 0 && !this.v) {
+        if (gap > ZONE) {
+          if (this.x - this.legStart > 3) this.early = true;
+          this.play('early');
+        } else if (gap >= -ZONE) this.play(gap < -3 ? 'late' : gap > 3 ? 'early' : 'arrival');
+      }
+      if (gap < -ZONE) this.record(false);
+    }
+    open() {
+      if (this.phase !== 'drive') return '';
+      if (!this.canOpen) {
+        this.play('deny');
+        return !this.stopped
+          ? '列车未停稳，请先制动'
+          : this.remaining > ZONE
+            ? '尚未到站，请驶入停车区'
+            : '已越过停车区';
+      }
+      this.play('open');
+      this.record(true);
+      return '';
+    }
+    record(success) {
+      const err = -this.remaining,
+        late = this.elapsed - this.plan,
+        entry = this.entry || 0;
+      const loss = [];
+      const add = (reason, n) => {
+        if (n > 0) loss.push([reason, n]);
+      };
+      if (success) {
+        add(err > 0 ? '偏晚停车' : '偏早停车', Math.round(Math.max(0, Math.abs(err) - 1) * 2.3));
+        add(late > 0 ? '晚点' : '提前到站', Math.min(22, Math.ceil(Math.abs(late) - 4)));
+        add('进停车区过快', Math.min(12, Math.ceil((entry - 21) * 1.5)));
+        add('超速 × ' + this.violations, Math.min(20, 7 * this.violations));
+        add('急刹 × ' + this.emergencies, Math.min(18, 9 * this.emergencies));
+        add('区间提前停稳', this.early ? 5 : 0);
+      } else {
+        this.play('miss');
+        add('越过停车区，未开门', 100);
+      }
+      const score = Math.max(0, 100 - loss.reduce((a, b) => a + b[1], 0));
+      this.rows.push({
+        i: this.i,
+        station: this.route.names[this.i],
+        success,
+        err,
+        late,
+        entry,
+        loss,
+        score,
+        speed: this.speed,
+        over: this.violations,
+        emg: this.emergencies,
+        actual: this.elapsed,
+        plan: this.plan,
+      });
+      this.phase = 'score';
+    }
+    next() {
+      if (this.phase !== 'score') return;
+      if (this.rows.at(-1).success) this.play('close');
+      if (this.i === this.route.names.length - 1) {
+        this.phase = 'end';
+        return;
+      }
+      this.i++;
+      this.enterLeg();
+    }
+    summary() {
+      const r = this.rows,
+        ok = r.filter((x) => x.success),
+        sum = (arr, key) => arr.reduce((a, b) => a + Math.abs(b[key]), 0);
+      return {
+        points: sum(r, 'score'),
+        mean: Math.round(sum(r, 'score') / (r.length || 1)),
+        count: ok.length,
+        err: ok.length ? sum(ok, 'err') / ok.length : null,
+        late: sum(r, 'late') / (r.length || 1),
+        over: sum(r, 'over'),
+        emg: sum(r, 'emg'),
+        peak: this.peak,
+      };
+    }
+  }
+  window.Metro = { routeFor, grade, Ride, ZONE };
+})();
+
+</script>
+  <script>
+// scene.js
+/* 江面、城市与列车均由 2D 画布绘制。静态层只在尺寸或涂装改变时重建。 */
+(() => {
+  'use strict';
+  const TAU = 2 * Math.PI,
+    sin = Math.sin,
+    cos = Math.cos;
+  const canvas = document.querySelector('#view');
+  let W,
+    H,
+    ratio,
+    water,
+    rail,
+    carScale,
+    nose,
+    c,
+    seed,
+    cache = {},
+    key = '';
+  function random() {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  function grad(y, y2, ...stops) {
+    const g = c.createLinearGradient(0, y, 0, y2);
+    stops.forEach((s, i) =>
+      Array.isArray(s) ? g.addColorStop(...s) : g.addColorStop(i / (stops.length - 1), s)
+    );
+    return g;
+  }
+  function glow(x, y, r, color) {
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, color);
+    g.addColorStop(1, 'rgba(255,234,165,0)');
+    rect(x - r, y - r, r * 2, r * 2, g);
+  }
+  function rect(x, y, w, h, color, r = 0) {
+    c.fillStyle = color;
+    if (!r) {
+      c.fillRect(x, y, w, h);
+      return;
+    }
+    c.beginPath();
+    c.roundRect(x, y, w, h, r);
+    c.fill();
+  }
+  function shape(color, ...pts) {
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(pts[0], pts[1]);
+    for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
+    c.closePath();
+    c.fill();
+  }
+  function line(color, width, ...pts) {
+    c.strokeStyle = color;
+    c.lineWidth = width;
+    c.beginPath();
+    c.moveTo(pts[0], pts[1]);
+    for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
+    c.stroke();
+  }
+  function oval(x, y, rx, ry, color) {
+    c.fillStyle = color;
+    c.beginPath();
+    c.ellipse(x, y, rx, ry, 0, 0, TAU);
+    c.fill();
+  }
+  function local(x, y, k = 1) {
+    c.save();
+    c.translate(x, y);
+    c.scale(k, k);
+  }
+  function end() {
+    c.restore();
+  }
+  function txt(str, x, y, size, color, width = 999, align = 'center', weight = 700) {
+    c.font = `${weight} ${size}px "Microsoft YaHei", "PingFang SC", sans-serif`;
+    c.fillStyle = color;
+    c.textAlign = align;
+    c.textBaseline = 'middle';
+    c.fillText(str, x, y, width);
+  }
+  function layer(w, h, fn) {
+    const old = c,
+      b = document.createElement('canvas');
+    b.width = Math.ceil(w * ratio);
+    b.height = Math.ceil(h * ratio);
+    c = b.getContext('2d');
+    c.scale(ratio, ratio);
+    fn();
+    c = old;
+    return b;
+  }
+  function cloud(x, y, k, sunlit) {
+    local(x, y, k);
+    c.scale(1, 0.78);
+    const parts = [];
+    for (let j = 0; j < 24; j++) {
+      const p = j / 23,
+        r = (8 + random() * 31) * sin(p * Math.PI) + 3;
+      parts.push([(p - 0.5) * 285, -r * 0.6 - Math.max(0, sin((p - 0.27) * 6.5)) * 28 * random(), r]);
+    }
+    const base = grad(-95, 4, '#fffffa', sunlit ? '#fff9df' : '#fffcf4', sunlit ? '#f8ebd6' : '#dbf2fa');
+    oval(-14, 0, 181, 7, base);
+    for (const [x, y, r] of parts) oval(x, y, r * 1.32, r, base);
+    for (const [x, y, r] of parts)
+      oval(x - 6, y + r * 0.78, r * 1.25, r * 0.48, sunlit ? '#f9ede2' : '#d4edf8');
+    for (let j = 0; j < 23; j++) {
+      const u = (random() - 0.5) * 430,
+        v = random() * 22 - 9;
+      oval(u, v, random() * 57 + 5, random() * 2.8 + 0.4, j % 2 ? '#fffcf0' : '#e7f5f9');
+    }
+    end();
+  }
+  function sky() {
+    seed = 996;
+    rect(
+      0,
+      0,
+      W,
+      H,
+      grad(0, water, '#389ce4', [0.32, '#79c8f4'], [0.65, '#bfe5f7'], [0.93, '#ffeacb'], '#fff4d7')
+    );
+    glow(W * 0.47, H * 0.46, H * 0.62, '#fff8da99');
+    glow(W * 0.12, H * 0.15, H * 0.85, '#e0f6ff9e');
+    const s = Math.min(H / 510, W / 980);
+    c.globalAlpha = 0.55;
+    for (let i = 0; i < 20; i++) {
+      const x = random() * W,
+        y = random() * water * 0.68,
+        z = random() * W * 0.18;
+      shape('#ffffff55', x, y, x + z, y - z * 0.16, x + z * 0.52, y - z * 0.066);
+    }
+    c.globalAlpha = 0.94;
+    cloud(-10, H * 0.48, s * 1.2, true);
+    cloud(W * 0.24, H * 0.54, s * 0.84, true);
+    cloud(W * 0.5, H * 0.38, s * 0.57, false);
+    cloud(W * 0.38, H * 0.427, s * 0.27, false);
+    cloud(W * 0.93, H * 0.34, s * 1.35, false);
+    cloud(W * 0.82, H * 0.455, s * 0.58, true);
+    cloud(W * 0.6, H * 0.56, s * 1.5, true);
+    cloud(W * 0.56, H * 0.175, s * 0.23, false);
+    c.globalAlpha = 0.62;
+    cloud(W * 0.041, H * 0.32, s * 0.25, false);
+    cloud(W * 0.34, H * 0.55, s * 0.22, false);
+    c.globalAlpha = 1;
+    shape('#ffffff85', W * 0.366, H * 0.39, W * 0.554, H * 0.103, W * 0.479, H * 0.224);
+    const x = W * 0.554,
+      y = H * 0.103;
+    local(x, y, s * 0.7);
+    c.rotate(-0.38);
+    shape(
+      '#f9ffff',
+      -10,
+      1,
+      -8,
+      -4,
+      -5,
+      -3,
+      -4,
+      -1,
+      0,
+      -1,
+      -5,
+      -8,
+      -2,
+      -8,
+      4,
+      -1,
+      10,
+      0,
+      13,
+      1,
+      5,
+      2,
+      -1,
+      7,
+      -4,
+      7,
+      0,
+      2
+    );
+    end();
+    rect(0, water, W, H - water, grad(water, rail, '#589fbe', '#8ed3e0', '#50adc5', '#266e91'));
+    for (let i = 0; i < 1500; i++) {
+      const x = random() * W,
+        y = water + random() * (rail - water),
+        w = (2 + random() * 24) * s;
+      rect(x, y, w, 0.3 + random() * 1.2, random() > 0.45 ? '#ddfaff69' : '#237fa650');
+    }
+    for (let i = 0; i < 320; i++)
+      rect(
+        (0.47 + random() * 0.18 + random() * 0.12) * W,
+        water + random() * (rail - water),
+        random() * 17 * s,
+        random() * 1.9,
+        '#fff7dbb5'
+      );
+  }
+  function block(x, y, w, h, deep) {
+    const f = 0.24 + random() * 0.21;
+    const duo = [
+      ['#c2d9dd', '#98bfd3'],
+      ['#9dbece', '#74a2bd'],
+      ['#82a8c0', '#517c9e'],
+      ['#608da8', '#356784'],
+    ][deep];
+    rect(x, y - h, w, h, duo[0]);
+    rect(x + w * (1 - f), y - h, w * f, h, duo[1]);
+    if (random() < 0.4) rect(x + w * 0.18, y - h - 4, w * 0.52, 4, duo[1]);
+    rect(x, y - h, w, 1.7, '#fdf7de');
+    if (!deep) return;
+    for (let j = 4; j < h; j += 5) rect(x + 1, y - h + j, w - 2, 2, '#20467247');
+    const step = 4 + random() * 4;
+    for (let j = 2; j < w; j += step) rect(x + j, y - h, 1.15, h, '#fcf9dd78');
+    if (random() < 0.32) line('#6088a1', 0.8, x + w * 0.7, y - h, x + w * 0.7, y - h - random() * 23);
+  }
+  function pearl() {
+    const pole = grad(-540, 0, '#b96177', '#c2acae', '#8093a9');
+    for (const x of [-20, 0, 20]) {
+      line('#6a879f', 14, x * 4, 0, x, -181, x, -402);
+      line('#f6ece2', 7, x * 4 - 4, 0, x - 4, -182, x - 4, -402);
+    }
+    rect(-5, -541, 10, 165, pole);
+    rect(-2, -593, 4, 72, '#995066');
+    for (let j = 0; j < 6; j++) rect(-4, -546 + 8 * j, 8, 4, '#f2ece3');
+    for (let j = 0; j < 6; j++) rect(-21, -375 + j * 30, 42, 3, '#6986a0');
+    function ball(y, r) {
+      c.save();
+      c.beginPath();
+      c.arc(0, y, r, 0, TAU);
+      c.clip();
+      const g = c.createRadialGradient(-r * 0.37, y - r * 0.66, 1, 0, y, r * 1.12);
+      g.addColorStop(0, '#ffd8bb');
+      g.addColorStop(0.35, '#e98081');
+      g.addColorStop(0.78, '#af4667');
+      g.addColorStop(1, '#643e68');
+      rect(-r, y - r, r * 2, r * 2, g);
+      for (let j = -2 * r; j < 2 * r; j += r / 5) {
+        line('#fff3e847', 1, j - r, y - r, j + r, y + r);
+        line('#60144944', 1, j + r, y - r, j - r, y + r);
+      }
+      rect(-r, y - r * 0.13, r * 2, r * 0.24, '#426680');
+      rect(-r, y - r * 0.16, r * 2, 3, '#fff1d4');
+      rect(-r, y + r * 0.12, r * 2, 3, '#c1c1bf');
+      for (let j = -r; j < r; j += 5) rect(j, y - r * 0.11, 1, r * 0.21, '#f8e8dc');
+      end();
+    }
+    for (const y of [-285, -250, -215]) {
+      rect(-21, y, 42, 15, '#a55473', 6);
+      rect(-20, y, 40, 4, '#f0b9aa');
+    }
+    ball(-493, 15);
+    ball(-396, 44);
+    ball(-142, 58);
+  }
+  function tower() {
+    c.save();
+    c.beginPath();
+    c.moveTo(-66, 0);
+    c.bezierCurveTo(-36, -260, -67, -432, -24, -612);
+    c.quadraticCurveTo(2, -626, 40, -607);
+    c.bezierCurveTo(71, -395, 26, -199, 65, 0);
+    c.closePath();
+    c.clip();
+    rect(-80, -646, 160, 646, grad(-605, -11, '#6199bc', '#9cc4d5', '#4d86a9', '#52829e'));
+    c.fillStyle = '#d3ecec';
+    c.beginPath();
+    c.moveTo(-100, -612);
+    c.lineTo(5, -619);
+    c.bezierCurveTo(-62, -380, 6, -271, -30, -13);
+    c.lineTo(-101, 0);
+    c.fill();
+    c.fillStyle = '#30618a97';
+    c.beginPath();
+    c.moveTo(33, -623);
+    c.bezierCurveTo(85, -418, -35, -250, 15, 0);
+    c.lineTo(97, 0);
+    c.lineTo(95, -614);
+    c.fill();
+    for (let j = 0; j < 22; j++) {
+      c.strokeStyle = j % 5 ? '#e4f7ff55' : '#e4f7ffbd';
+      c.lineWidth = j % 5 ? 0.85 : 2;
+      c.beginPath();
+      c.moveTo(j * 5 - 60, -610);
+      c.bezierCurveTo(-120 + j * 9, -340, -11 + j * 3, -228, -66 + j * 6, 0);
+      c.stroke();
+    }
+    for (let j = -605; j < 0; j += 6) line('#16497457', 1, -68, j, 0, j + 6, 68, j - 1);
+    for (let j = -567; j < 0; j += 63) line('#23476b7a', 5, -68, j, 0, j + 5, 68, j - 1);
+    end();
+    line('#f8fcff', 2, -24, -611, 2, -616, 37, -607);
+  }
+  function swfc() {
+    const g = grad(-492, 0, '#286c99', '#508eb5', '#a1c5d1');
+    shape(g, -59, 0, -42, -490, 40, -490, 58, 0);
+    shape('#c4dbe1', -59, 0, -42, -490, -25, -405, 25, 0);
+    shape('#284f7e', 15, 0, 40, -490, 58, 0);
+    for (let j = 4; j < 486; j += 5)
+      line('#c8edff73', 1, -44 - j * 0.023, -490 + j, 38, -490 + j, 51, -482 + j);
+    shape('#89d2f4', -32, -472, 29, -472, 16, -417, -20, -417);
+    line('#e7eae4', 4, -42, -489, -24, -413, 28, 0);
+    line('#5883a6', 4, -32, -472, 28, -472, 16, -416);
+  }
+  function jinmao() {
+    line('#557c96', 3, 0, -445, 0, -352);
+    for (let j = 0; j < 11; j++) {
+      const y = -391 + j * 30,
+        w = 9 + j * 3.45;
+      rect(-w, y, w * 2, 33, '#739cb4');
+      rect(-w, y, w * 0.81, 33, '#bed3d5');
+      for (let u = -w + 3; u < w; u += 5) rect(u, y, 1, 30, '#16447588');
+      rect(-w - 2, y, w * 2 + 4, 4, '#547693');
+      rect(-w, y, w * 2, 1.4, '#fff3df');
+      rect(-2, y, 4, 33, '#f3e8ce');
+    }
+    rect(-49, -85, 98, 85, '#78a4bb');
+  }
+  function city() {
+    seed = 298;
+    const portrait = W / H < 1.34;
+    const k = Math.min(H / (W < 880 ? 1170 : 1030), W / (portrait ? 1180 : 1440)),
+      x = W * (portrait ? 0.69 : 0.714);
+    for (let n = 0; n < 2; n++) {
+      local(0, water, k);
+      for (let i = 0; i < W / k;) {
+        const w = 18 + random() * 50;
+        block(i, 0, w, 36 + random() * 125 + sin(i * 0.02) * 25, n);
+        i += w * 0.89;
+      }
+      end();
+    }
+    local(x, water, k);
+    for (const [u, w, h] of [
+      [-512, 56, 182],
+      [-446, 55, 233],
+      [-350, 60, 166],
+      [-322, 44, 236],
+      [-160, 46, 207],
+      [-86, 83, 282],
+      [48, 62, 172],
+      [257, 55, 225],
+      [316, 77, 178],
+    ])
+      block(u, 0, w, h, 2);
+    local(185, 0, 0.99);
+    swfc();
+    end();
+    local(84, 0, 1);
+    jinmao();
+    end();
+    local(-228, 0, 0.91);
+    pearl();
+    end();
+    local(-2, 0, 1);
+    tower();
+    end();
+    for (const [u, w, h] of [
+      [-400, 51, 115],
+      [-338, 63, 100],
+      [-164, 45, 120],
+      [-113, 63, 82],
+      [-32, 43, 124],
+      [34, 40, 87],
+      [108, 58, 95],
+      [174, 88, 130],
+    ])
+      block(u, 0, w, h, 3);
+    end();
+    local(0, water, k);
+    for (let i = 0; i < W / k;) {
+      const w = 28 + random() * 49;
+      block(i, -4, w, 22 + random() * 54, 2);
+      i += w * 0.91;
+    }
+    for (let i = 0; i < W / k; i += 7) {
+      const y = random() * 11;
+      oval(i, -12 - y, 7 + random() * 13, 5 + y, i % 4 ? '#3c797e' : '#618f89');
+    }
+    rect(0, -9, W / k, 9, '#426387');
+    rect(0, -11, W / k, 2, '#fceac6');
+    for (let j = 0; j < 650; j++) {
+      const x = (random() * W) / k,
+        y = random() ** 2 * 78;
+      rect(x, y, random() * 25, 1 + random() * 4, random() > 0.16 ? '#1f608d4d' : '#f2f2cf4f');
+    }
+    end();
+  }
+  function ferry(x, y, k) {
+    local(x, y, k);
+    oval(-20, 15, 147, 3, '#f6f5dc');
+    oval(-86, 20, 87, 1.5, '#f6f5dc');
+    shape('#163b60', -81, -4, 89, -4, 74, 13, -70, 13);
+    rect(-74, -19, 133, 15, '#fff7e4');
+    rect(-46, -32, 88, 13, '#eef5fa');
+    rect(-77, -20, 141, 3, '#e55a44');
+    rect(-49, -34, 92, 4, '#315578');
+    rect(-16, -47, 12, 13, '#c54737');
+    for (let j = -66; j < 57; j += 10) {
+      rect(j, -14, 7, 6, '#325575');
+      if (j > -46 && j < 42) rect(j, -28, 7, 6, '#31557b');
+    }
+    line('#3e5e7e', 1.5, 18, -35, 18, -56, 23, -56);
+    end();
+  }
+  // 江景与隧道是侧视舞台布景，非实际地面/地下分界。隧道单元随里程拼接。
+  const subways = new Set(['2', '7', '8', '9', '10', '11', '12', '13', '14', '15', '18', 'JC']);
+  function underground(r, ride) {
+    if (!ride) return 0;
+    const id = r.line.id,
+      progress = ride.x - r.km[ride.i - 1];
+    const index = r.line.routes[r.branch].stops.indexOf(r.names[ride.i - 1]);
+    if (!(
+      subways.has(id) ||
+      (id === '1' && index > 2 && index < 19) ||
+      (id === '4' && index >= 9) ||
+      (id === '6' && index < 19)
+    ))
+      return 0;
+    return clampScale(Math.min((progress - 80) / 75, (ride.remaining - 64) / 115), 0, 1);
+  }
+  function wall(w) {
+    const k = H / 590;
+    local(0, 0, k);
+    w /= k;
+    rect(0, 0, w, 600, grad(0, 520, '#0a1527', '#25445e', '#42637b', '#223c53', '#0d212f'));
+    for (let j = 0; j < 10; j++) {
+      const x = (j * w) / 10;
+      rect(x + 1, 0, w / 10 - 3, 580, '#93b7c30b');
+      rect(x, 0, 1.7, 560, '#07172965');
+      for (let y = 25; y < 420; y += 65) {
+        rect(x + 4, y, 4, 2, '#98b6c251');
+        rect(x + 4, y + 2, 4, 2, '#05192760');
+      }
+    }
+    for (const y of [97, 115, 232, 238, 294, 310, 422, 444, 466]) {
+      rect(0, y, w, 9, '#0d1d2c');
+      rect(0, y, w, 4, '#4e6c81');
+      rect(0, y, w, 1.25, '#98bdce');
+      for (let u = 31; u < w; u += 144) rect(u, y - 1, 6, 11, '#1c364d');
+    }
+    for (let u = 50; u < w; u += 432) {
+      rect(u, 0, 26, 536, '#152a3b');
+      rect(u + 5, 0, 10, 536, '#29455b');
+      rect(u + 1, 0, 1, 508, '#50708b');
+      line('#0d1823', 10, u + 12, 25, u + 12, 98, u + 94, 166, u + 94, 203);
+      line('#47748b', 2, u + 11, 25, u + 11, 97, u + 95, 165, u + 95, 202);
+      rect(u + 124, 131, 85, 1, '#aeccdb');
+      rect(u + 175, 274, 66, 90, '#172e41');
+      rect(u + 177, 275, 62, 86, '#849eab');
+      rect(u + 181, 278, 55, 80, '#617e94');
+      for (let i = 0; i < 5; i++) rect(u + 193, 290 + i * 4, 30, 2, '#253c50');
+      rect(u + 212, 331, 5, 13, '#203244');
+      rect(u + 9, 219, 8, 166, '#10283c');
+      rect(u + 4, 274, 17, 32, '#adbec9');
+      rect(u + 4, 278, 17, 7, '#d48643');
+      rect(u + 315, 370, 51, 28, '#126456', 3);
+      txt('› ›', u + 341, 381, 26, '#bdffd3');
+    }
+    for (const x of [w * 0.25, w * 0.75]) {
+      const y = 202;
+      rect(x - 78, y - 10, 158, 18, '#0d273a', 4);
+      const pool = c.createRadialGradient(x, y, 12, x, y, 155);
+      pool.addColorStop(0, '#a5ebff81');
+      pool.addColorStop(1, '#67d7ff00');
+      rect(x - 155, y - 155, 310, 340, pool);
+      rect(x - 74, y - 6, 148, 10, '#a0efff', 3);
+      rect(x - 70, y - 4, 140, 6, '#fffef2', 2);
+      shape('#89e7ff0b', x - 74, y, x + 74, y, x + 140, y + 230, x - 140, y + 230);
+    }
+    end();
+  }
+  function tunnel(move, alpha, r) {
+    if (!alpha) return;
+    const width = (864 * H) / 590;
+    if (!cache.wall) cache.wall = layer(width, H, () => wall(width));
+    c.save();
+    c.globalAlpha = alpha;
+    for (let x = -((move * 0.42) % width); x < W; x += width) {
+      c.drawImage(cache.wall, x, 0, width + 0.4, H);
+      local(x + width * 0.5, H * 0.45, H / 590);
+      rect(-81, -13, 162, 36, '#c3ddea', 3);
+      rect(-80, 14, 160, 9, r.line.color);
+      txt(r.line.name + '   ' + r.direction, 0, 0, 14, '#173550', 142);
+      end();
+    }
+    end();
+  }
+  function signal(x, k, color) {
+    local(x, rail, k);
+    rect(-4, -161, 9, 160, '#25384a');
+    rect(-18, -219, 36, 88, '#1c2b3b', 10);
+    rect(-15, -216, 30, 82, '#0f1721', 8);
+    rect(-9, -89, 19, 34, '#e2e4ce');
+    for (let j = 0; j < 3; j++) {
+      const y = -201 + j * 26;
+      oval(0, y, 10, 10, '#344556');
+      oval(0, y + 1, 7, 7, j === color ? ['#ff6651', '#ffd648', '#62fab6'][j] : '#212831');
+      if (j === color) glow(0, y, 22, '#ffe99f70');
+    }
+    for (let j = 0; j < 3; j++) rect(-9, -85 + 10 * j, 19, 4, '#25384a');
+    end();
+  }
+  function viaduct(x) {
+    const k = carScale;
+    local(0, rail, k);
+    const w = W / k,
+      off = x / k,
+      a = -(off % 46);
+    rect(0, -5, w, 270, grad(0, 106, '#7b899a', '#aab3ba', '#525e73', '#253c55'));
+    rect(0, 12, w, 5, '#314159');
+    rect(0, 20, w, 23, '#697c91');
+    for (let u = a - 46; u < w; u += 46) {
+      rect(u, 3, 22, 7, '#293f58');
+      rect(u + 2, 3, 18, 1.5, '#fff2d9');
+      rect(u, 23, 2, 17, '#465971');
+      rect(u + 2, 24, 1, 16, '#b5b6ae');
+      rect(u + 12, 23, 20, 13, '#5b6d80');
+      rect(u + 16, 27, 13, 3, '#39485e');
+    }
+    rect(0, -6, w, 7, '#293a51');
+    rect(0, -7, w, 2, '#fff3d9');
+    rect(0, 8, w, 4, '#152a43');
+    rect(0, 18, w, 3, '#c3d2d5');
+    rect(0, 42, w, 3, '#e4e4d6');
+    rect(0, 46, w, 6, '#293d51');
+    rect(0, 58, w, 6, '#46576b');
+    for (let u = -(off % 324); u < w; u += 324) {
+      rect(u, 57, 6, 90, '#2a425a');
+      rect(u + 8, 57, 1.5, 90, '#bdc8cc');
+      rect(u + 35, 51, 64, 8, '#576982');
+      rect(u + 35, 50, 64, 2, '#c3cacb');
+    }
+    end();
+  }
+  function mast(x, k) {
+    local(x, rail, k);
+    rect(-6, -243, 13, 241, '#51657a');
+    rect(-6, -243, 3, 241, '#d9ded9');
+    rect(-11, -55, 23, 55, '#37485e');
+    line('#455b73', 4, -5, -236, -68, -208, -68, -185);
+    line('#53667a', 5, -79, -205, 48, -205);
+    rect(-8, -246, 18, 5, '#344b63');
+    for (let j = 0; j < 5; j++) rect(-74, -204 + j * 3, 12, 1.4, '#31455e');
+    line('#627284', 2, -48, -205, 0, -169);
+    rect(-2, -151, 10, 23, '#f1ebd3');
+    rect(0, -148, 6, 8, '#335469');
+    end();
+  }
+  function coachWindow(x, y, w, h, passengers) {
+    rect(x - 2, y - 2, w + 4, h + 4, '#132636', 6);
+    rect(x, y, w, h, grad(y, y + h, '#193c54', '#557887', '#97aeb0'), 4);
+    rect(x + 3, y + 3, w - 6, 2.3, '#ffeab6bb');
+    rect(x + w * 0.56, y, 1.8, h, '#192c3a');
+    if (passengers) {
+      for (let j = 8; j < w - 7; j += 13) {
+        line(
+          '#efefdd8c',
+          0.8,
+          x + j,
+          y + 5,
+          x + j,
+          y + 9,
+          x + j - 2,
+          y + 12,
+          x + j + 2,
+          y + 12,
+          x + j,
+          y + 9
+        );
+        if (random() > 0.33) {
+          const z = 4 + random() * 7;
+          oval(x + j, y + h - z, 4, 4.5, '#213c4f');
+          oval(x + j, y + h - z + 9, 7, 7, '#213c4f');
+        }
+      }
+      rect(x, y + h - 2, w, 3, '#172b3b');
+    }
+    shape('#d6f6fa30', x + 1, y + 1, x + w * 0.44, y + 1, x + w * 0.15, y + h - 1, x + 1, y + h - 1);
+    line('#d6ecfb88', 1, x + 4, y + h - 1, x + w - 4, y + h - 1);
+  }
+  function doorPair(x, open, color) {
+    rect(x - 25, -132, 50, 92, '#172834', 3);
+    rect(x - 22, -128, 44, 85, '#9daaa8');
+    rect(x - 20, -125, 40, 73, '#d9d1b8');
+    rect(x - 20, -95, 40, 19, '#405768');
+    rect(x - 20, -63, 40, 10, '#6189ac');
+    rect(x - 20, -53, 40, 9, '#42566d');
+    rect(x - 1, -128, 2, 83, '#ededda');
+    for (const dir of [-1, 1]) {
+      const u = x + (dir < 0 ? -24 : 0.8) + dir * open * 20;
+      rect(u, -131, 23.3, 90, grad(-132, -38, '#c1ccd4', '#fafaf3', '#c7d2d9'), 2);
+      rect(u, -76, 23.3, 13, color);
+      rect(u, -55, 23.3, 2, color);
+      coachWindow(u + 4, -121, 15, 36, false);
+      rect(u + 2, -46, 20, 2, '#84919a');
+      rect(u + 4, -79, 15, 1, '#c29545');
+    }
+    rect(x - 8, -139, 16, 4, open ? '#feb743' : '#485363', 1);
+  }
+  function wheels(x) {
+    rect(x - 61, -34, 122, 20, '#171f2a', 4);
+    rect(x - 39, -18, 78, 6, '#253547');
+    for (const p of [x - 39, x + 39]) {
+      oval(p, -16, 16, 16, '#0e1c2b');
+      oval(p, -16, 12, 12, '#536373');
+      oval(p, -16, 9, 9, '#26394c');
+      oval(p, -16, 4, 4, '#a7b1b1');
+      rect(p - 14, -31, 28, 6, '#536070');
+      rect(p - 11, -25, 22, 6, '#102030');
+    }
+    rect(x - 16, -25, 32, 13, '#516073', 2);
+    for (let z = -12; z <= 12; z += 6) rect(x + z, -24, 2, 10, '#243343');
+  }
+  function car(front, route, opening) {
+    const color = route.line.color;
+    rect(12, -45, front ? 623 : 666, 23, '#182635', 2);
+    for (let i = 0; i < 5; i++) {
+      rect(166 + i * 71, -31, 66, 20, '#3c4b5f', 2);
+      rect(168 + i * 71, -30, 62, 2, '#73828c');
+    }
+    for (let i = 0; i < 15; i++) rect(177 + i * 4, -26, 2, 11, '#233141');
+    wheels(92);
+    wheels(front ? 551 : 595);
+    rect(-13, -130, 21, 89, '#253647', 3);
+    for (let i = 0; i < 5; i++) rect(-12 + i * 4, -124, 2, 78, '#0e1b2d');
+    for (const u of [65, 394]) {
+      shape('#758a9b', u, -148, u + 18, -159, u + 157, -159, u + 190, -148);
+      rect(u + 17, -158, 142, 3, '#d0d9da');
+      for (let j = 0; j < 25; j++) rect(u + 24 + j * 5, -154, 2, 5, '#36475a');
+    }
+    const skin = grad(
+      -151,
+      -33,
+      '#fdfcf6',
+      [0.08, '#c8d6de'],
+      [0.13, '#f9fcf8'],
+      [0.63, '#e9eff1'],
+      [0.9, '#c4d3db'],
+      '#8e9fae'
+    );
+    c.save();
+    c.beginPath();
+    c.moveTo(0, -40);
+    c.lineTo(0, -141);
+    c.quadraticCurveTo(0, -151, 11, -151);
+    if (front) {
+      c.lineTo(598, -151);
+      c.bezierCurveTo(637, -151, 651, -133, 665, -112);
+      c.bezierCurveTo(682, -87, 692, -64, 685, -43);
+      c.quadraticCurveTo(683, -30, 657, -30);
+      c.lineTo(618, -33);
+    } else {
+      c.lineTo(672, -151);
+      c.quadraticCurveTo(682, -151, 682, -141);
+      c.lineTo(682, -37);
+    }
+    c.lineTo(0, -37);
+    c.closePath();
+    c.fillStyle = skin;
+    c.fill();
+    c.clip();
+    rect(0, -142, 690, 2, '#8599a8');
+    rect(0, -134, 690, 54, '#1c3244');
+    rect(0, -76, 690, 13, color);
+    rect(0, -55, 690, 2, color);
+    rect(0, -40, 690, 3, '#4c6271');
+    rect(0, -65, 687, 2, '#0012251a');
+    rect(2, -144, 4, 106, '#ffffff8a');
+    for (let j = 0; j < 4; j++) {
+      const u = 55 + j * 151;
+      if (j < 3 || !front) {
+        coachWindow(u + 33, -125, 82, 38, true);
+        rect(u + 73, -126, 3, 41, '#172c40');
+        rect(u + 34, -113, 80, 1, '#162a3a');
+      }
+      doorPair(u, opening, color);
+    }
+    coachWindow(9, -123, 15, 37, false);
+    rect(228, -137, 71, 15, '#0a2335', 2);
+    txt(route.direction.replace(/方向$/, ''), 263, -129, 10, '#ffd08b', 67);
+    txt('SH ' + route.line.id + '  06', 166, -47, 6.6, '#253e52', 65);
+    for (let j = 0; j < 3; j++)
+      shape('#ffffffeb', 345 + j * 5, -66, 350 + j * 5, -73, 354 + j * 5, -73, 349 + j * 5, -66);
+    if (front) {
+      rect(538, -138, 170, 101, skin);
+      rect(539, -132, 39, 92, '#889ba8', 2);
+      rect(540, -131, 37, 90, skin, 2);
+      coachWindow(546, -123, 24, 38, false);
+      rect(566, -76, 5, 2, '#394b58');
+      rect(542, -39, 36, 2, '#203349');
+      c.beginPath();
+      c.moveTo(520, -76);
+      c.lineTo(597, -76);
+      c.bezierCurveTo(628, -76, 630, -56, 695, -65);
+      c.lineTo(695, -43);
+      c.bezierCurveTo(624, -40, 619, -63, 598, -63);
+      c.lineTo(520, -63);
+      c.fillStyle = color;
+      c.fill();
+      rect(539, -55, 77, 2, color);
+      rect(592, -70, 3, 2, '#f7eee0');
+      c.beginPath();
+      c.moveTo(585, -131);
+      c.quadraticCurveTo(585, -139, 594, -139);
+      c.lineTo(654, -138);
+      c.lineTo(694, -75);
+      c.bezierCurveTo(650, -66, 608, -75, 590, -85);
+      c.quadraticCurveTo(585, -88, 585, -96);
+      c.closePath();
+      c.fillStyle = grad(-136, -76, '#0d1f31', '#193447', '#0b1a28');
+      c.fill();
+      shape(grad(-133, -86, '#1b425f', '#71a2b5', '#355870'), 592, -131, 619, -131, 632, -87, 593, -93);
+      shape('#81bacb', 627, -133, 650, -127, 675, -85, 641, -86);
+      shape('#c7edf67a', 632, -126, 650, -124, 667, -96, 638, -104);
+      shape('#cdf2ff52', 595, -128, 613, -128, 601, -94, 594, -96);
+      line('#0a2236', 2, 646, -86, 660, -107);
+      oval(616, -98, 6, 6, '#173041');
+      shape('#173041', 606, -90, 613, -96, 621, -94, 626, -87);
+      line('#d3e4e5', 1.7, 589, -136, 622, -136, 638, -81);
+      shape('#172a39', 639, -62, 657, -52, 682, -57, 682, -63, 659, -57);
+      oval(667, -57, 8, 3.3, '#fff3b1');
+      glow(670, -57, 19, '#fff8c699');
+      shape('#253849', 615, -43, 655, -40, 690, -46, 684, -27, 622, -30);
+      rect(653, -38, 27, 5, '#08182a', 2);
+      txt(route.line.id.padStart(2, '0'), 595, -49, 10, '#344456', 26);
+    }
+    end();
+    if (front) {
+      rect(664, -28, 17, 6, '#203040', 2);
+      rect(676, -30, 9, 9, '#445061');
+    }
+  }
+  function stock(route, opening) {
+    seed = 38;
+    const k = carScale,
+      n = Math.ceil(nose / (699 * k)) + 1,
+      width = n * 699 * k;
+    const image = layer(width, k * 192, () => {
+      local(width - 689 * k, k * 190, k);
+      for (let i = n - 1; i >= 0; i--) {
+        local(-i * 699, 0);
+        car(!i, route, opening);
+        end();
+      }
+      end();
+    });
+    return { image, width };
+  }
+  function station(x, label, route, start) {
+    const k = carScale;
+    local(x, rail, k);
+    const first = Math.max(-W / k - 125, -x / k - 160),
+      last = Math.min(198, (W - x) / k + 200);
+    const color = route.line.color;
+    if (first >= last) {
+      end();
+      return;
+    }
+    c.save();
+    c.beginPath();
+    c.rect(first, -275, last - first, 275);
+    c.clip();
+    rect(first, -147, last - first, 141, '#4c6b81a3');
+    for (let i = 0; i <= Math.ceil((183 - first) / 172); i++) {
+      const p = 183 - i * 172;
+      if (p < first || p > last) continue;
+      rect(p - 130, -241, 126, 169, '#d9f3fa66');
+      rect(p - 129, -230, 3, 148, '#d6e8e6');
+      rect(p - 12, -251, 15, 247, '#405775');
+      rect(p - 10, -251, 5, 247, '#c9d7dd');
+      line('#465a72', 5, p - 60, -250, p - 8, -208, p + 31, -246);
+    }
+    rect(first, -274, last - first, 18, '#243f57');
+    rect(first, -273, last - first, 4, '#dce9e9');
+    rect(first, -265, last - first, 6, color);
+    rect(first, -256, last - first, 5, '#ffffd8');
+    rect(first, -251, last - first, 10, '#66778a');
+    rect(first, -45, last - first, 45, '#5c7280');
+    rect(first, -43, last - first, 6, '#ecd269');
+    end();
+    const s = clampScale(1 / k, 0.92, 1.56);
+    local(-7, -202, s);
+    for (const u of [-68, 68]) rect(u, -45, 3, 26, '#344556');
+    rect(-119, -26, 238, 54, '#142b43', 4);
+    rect(-119, 22, 238, 6, color, 2);
+    txt(label, 0, 0, 24, '#fff', 212);
+    end();
+    if (!start) {
+      rect(0, -130, 4, 125, '#253a55');
+      rect(-11, -148, 26, 31, '#102338', 2);
+      rect(-8, -145, 20, 25, '#fafffb', 2);
+      txt('停', 2, -132, 16, '#194366');
+    }
+    end();
+  }
+  function clampScale(a, b, d) {
+    return Math.min(d, Math.max(b, a));
+  }
+  function foliage() {
+    seed = 12;
+    for (let u = -20; u < W + 20; u += 7) {
+      const r = (0.2 + random() * 0.8) * Math.max(0.09, 0.65 + sin((u / W) * 24)) * H * 0.049;
+      oval(u, H + 4, r * 1.5, r, '#224758');
+      for (let j = 0; j < 14; j++) {
+        const a = random() * TAU,
+          d = random() * r;
+        oval(
+          u + d * sin(a) * 1.3,
+          H - 2 + d * cos(a),
+          r * 0.24,
+          r * 0.29,
+          cos(a) < -0.62 ? '#427571' : '#1d4752'
+        );
+      }
+    }
+  }
+  function size() {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight,
+      z = Math.min(2.5, window.devicePixelRatio || 1, Math.sqrt(5e6 / (w * h)));
+    if (!w || !h) return false;
+    if (w === W && h === H && z === ratio) return true;
+    W = w;
+    H = h;
+    ratio = z;
+    water = H * 0.702;
+    rail = H * 0.859;
+    carScale = Math.min(H / 602, W / 1050);
+    nose = W * (W / H < 1.35 ? 0.69 : 0.564);
+    canvas.width = Math.round(W * ratio);
+    canvas.height = Math.round(H * ratio);
+    c = canvas.getContext('2d', { alpha: false });
+    c.scale(ratio, ratio);
+    key = '';
+    cache = { sky: layer(W, H, sky), city: layer(W, H, city), plants: layer(W, H, foliage) };
+    return true;
+  }
+  function tile(image, offset) {
+    const u = -(offset % W);
+    c.drawImage(image, u, 0, W, H);
+    if (u) c.drawImage(image, u + W - 0.3, 0, W, H);
+  }
+  function draw(r, ride, door, t) {
+    if (!size()) return;
+    const k = carScale,
+      dist = ride?.x || 0,
+      v = ride?.v || 0,
+      move = dist * k * 9;
+    const darkness = underground(r, ride);
+    const scale = Math.min(H / 550, W / 1120),
+      q = Math.round(door * 16) / 16;
+    const stockKey = r.line.id + r.direction + ':' + q;
+    if (key !== stockKey) {
+      cache.train = stock(r, q);
+      key = stockKey;
+    }
+    if (darkness < 1) {
+      c.drawImage(cache.sky, 0, 0, W, H);
+      tile(cache.city, dist * 0.091 * k);
+      for (let j = 0; j < 6; j++) {
+        const x = ((0.492 + j * 0.016) * W + sin(t * 0.28 + j) * 9 - dist * 0.11) % (W + 20),
+          y = H * (0.309 + 0.027 * sin(j * 8)) + sin(t * 0.6 + j * 2) * 4;
+        const f = scale * (0.68 + 0.3 * sin(j * 3)),
+          flap = sin(t * 3 + j) * 3.7 * f;
+        if (x < 0) continue;
+        line(
+          '#27547a',
+          1.5 * f,
+          x - 7 * f,
+          y - flap,
+          x - 3 * f,
+          y - 1,
+          x,
+          y + 2 * f,
+          x + 3 * f,
+          y - 2 * f,
+          x + 7 * f,
+          y - flap - 1
+        );
+      }
+      ferry(
+        ((((W * (W / H < 1.35 ? 0.91 : 0.785) + t * 3 * scale - dist * 0.39) % (W + 180 * scale)) +
+          W +
+          180 * scale) %
+          (W + 180 * scale)) -
+          90 * scale,
+        water + H * 0.076,
+        scale * 0.71
+      );
+      const gap = 1100 * k,
+        first = (W * 0.927 - move * 0.85) % gap;
+      for (let u = first - gap; u < W + gap; u += gap) {
+        const ht = rail - 188 * k;
+        c.strokeStyle = '#344e64a1';
+        c.lineWidth = Math.max(0.6, k * 1.3);
+        c.beginPath();
+        c.moveTo(u - 68 * k, ht);
+        c.quadraticCurveTo(u + gap / 2 - 68 * k, ht + 24 * k, u + gap - 68 * k, ht);
+        c.stroke();
+        line('#435a73a3', k, u - 68 * k, ht - 16 * k, u + gap - 68 * k, ht - 16 * k);
+        mast(u, k);
+      }
+    }
+    tunnel(move, darkness, r);
+    if (ride) {
+      const d = dist - r.km[ride.i - 1];
+      if (d * k * 9 < nose + 245 * k) station(nose - d * k * 9, r.names[ride.i - 1], r, true);
+      if (ride.remaining < 350) {
+        const nx = nose + ride.remaining * 9 * k;
+        if (nx < W + Math.max(W + 130 * k, 2150 * k)) station(nx, r.names[ride.i], r, false);
+      }
+      signal(nose + (ride.remaining * 9 + 241) * k, k, ride.canOpen || ride.phase === 'score' ? 0 : 1);
+      if (d >= -12 && d * 9 * k < nose + 270 * k) signal(nose + (241 - d * 9) * k, k, 2);
+      if (ride.remaining > 190 && d > 130) signal(((ride.remaining - 190) % 310) * k * 9, k, 2);
+    }
+    viaduct(move);
+    if (darkness) {
+      rect(0, rail, W, H - rail, `rgba(7,20,37,${darkness * 0.6})`);
+      c.save();
+      c.globalAlpha = darkness;
+      glow(nose, rail - 60 * k, 72 * k, '#fff0bf80');
+      shape(
+        grad(rail - 75 * k, rail + 10 * k, '#ffeeb509', '#fff3c447'),
+        nose - 24 * k,
+        rail - 62 * k,
+        nose + 296 * k,
+        rail - 77 * k,
+        nose + 266 * k,
+        rail - 8 * k,
+        nose - 21 * k,
+        rail - 52 * k
+      );
+      end();
+    }
+    const bob = Math.min(1, v / 16) * k * (sin(dist * 1.2) * 0.4 + sin(dist * 0.15) * 0.7);
+    c.drawImage(
+      cache.train.image,
+      nose - cache.train.width,
+      rail - 190 * k + bob,
+      cache.train.width,
+      k * 192
+    );
+    if (darkness < 1) {
+      c.globalAlpha = 1 - darkness;
+      tile(cache.plants, move * 1.15);
+      c.globalAlpha = 1;
+    }
+  }
+  window.Scenery = { draw };
+})();
+
+</script>
+  <script>
+// audio.js
+// 江面早班车 · 原创实时配乐与列车拟音。首个用户操作之前不创建音频设备。
+(() => {
+  'use strict';
+  const settings = { master: .72, music: .48, train: .63, cue: .72, muted: false, bgm: true, sfx: true };
+  const clamp = (x, max = 1) => Math.max(0, Math.min(x, max));
+  const hz = n => 440 * 2 ** ((n - 69) / 12);
+  const stopped = () => state === 'pause' || state === 'hidden';
+  const riding = () => state === 'drive' || state === 'approach';
+  const last = new Map();
+  let state = 'menu', ctx, master, music, cues, trainMix, tracks, duck, room, noise, waves;
+  let score, engine, timer, sleepTimer, disabled = false;
+  let chimes, cabin;
+  let speed = 0, mode = 'idle', nextUpdate = 0, railTime = 0, distance = 0;
+
+  function gain(out, value = 1) {
+    const g = ctx.createGain();
+    g.gain.value = value;
+    g.connect(out);
+    return g;
+  }
+  function filter(out, type, freq, q) {
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = freq;
+    f.Q.value = q;
+    f.connect(out);
+    return f;
+  }
+  function pan(out, amount) {
+    if (!ctx.createStereoPanner) return out;
+    const p = ctx.createStereoPanner();
+    p.pan.value = amount;
+    p.connect(out);
+    return p;
+  }
+  function fade(param, to, time = .035) {
+    param.setTargetAtTime(to, ctx.currentTime, time);
+  }
+  function levels() {
+    if (!ctx) return;
+    fade(master.gain, stopped() || settings.muted ? 0 : settings.master, .014);
+    fade(music.gain, settings.bgm ? settings.music : 0);
+    fade(cues.gain, settings.sfx ? settings.cue : 0);
+    fade(trainMix.gain, settings.sfx ? settings.train : 0);
+    fade(tracks.gain, riding() ? 1 : 0, .09);
+  }
+  function configure(options) {
+    if (!options) return;
+    for (const key of Object.keys(settings)) {
+      const value = options[key];
+      if (typeof settings[key] === 'boolean') {
+        if (typeof value === 'boolean') settings[key] = value;
+      } else if (Number.isFinite(value)) settings[key] = clamp(value);
+    }
+    levels();
+  }
+
+  function wave(harmonics) {
+    const partials = Float32Array.from([0, ...harmonics]);
+    return ctx.createPeriodicWave(new Float32Array(partials.length), partials);
+  }
+  function init() {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    ctx = new Audio();
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -9;
+    limiter.knee.value = 8;
+    limiter.ratio.value = 14;
+    limiter.attack.value = .001;
+    limiter.release.value = .21;
+    limiter.connect(ctx.destination);
+    master = gain(limiter, 0);
+    music = gain(master, 0);
+    trainMix = gain(master, 0);
+    tracks = gain(trainMix, 0);
+    cues = gain(master, 0);
+    chimes = gain(cues);
+    cabin = gain(trainMix);
+    duck = gain(music);
+    // 短、暗的左右反射，保留琴键的直达声；没有循环反馈。
+    room = filter(duck, 'lowpass', 3100, .65);
+    for (const side of [-1, 1]) {
+      const delay = ctx.createDelay(.4);
+      delay.delayTime.value = side < 0 ? .127 : .207;
+      room.connect(delay);
+      delay.connect(gain(pan(duck, side * .66), side < 0 ? .14 : .09));
+    }
+    noise = ctx.createBuffer(1, 4 * ctx.sampleRate, ctx.sampleRate);
+    const samples = noise.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    waves = {
+      keys: wave([1, .21, .075, .012, .022]),
+      bass: wave([1, .43, .18, .085, .04, .013]),
+      bell: wave([1, .095, .029, .061]),
+      drive: wave([1, .31, .07, .045, .02])
+    };
+    engine = {
+      wheels: loop('lowpass', 120, .96), wind: loop('bandpass', 350, .75),
+      air: loop('bandpass', 900, 1.15), motor: loop('drive', 65), gear: loop('sine', 190)
+    };
+  }
+
+  // 一次性声音采用短起音与自然衰减，每个声源有明确的结束时间。
+  function note(out, at, freq, length, volume, timbre = 'sine', bend, attack = .009) {
+    const osc = ctx.createOscillator(), env = gain(out, 0);
+    if (timbre === 'sine') osc.type = timbre;
+    else osc.setPeriodicWave(waves[timbre]);
+    osc.frequency.setValueAtTime(freq, at);
+    if (bend) osc.frequency.exponentialRampToValueAtTime(bend, at + length * .75);
+    const a = env.gain;
+    a.setValueAtTime(0, at);
+    a.linearRampToValueAtTime(volume, at + attack);
+    a.exponentialRampToValueAtTime(volume * .46, at + length * .52);
+    a.exponentialRampToValueAtTime(.00001, at + length + .09);
+    osc.connect(env);
+    osc.start(at);
+    osc.stop(at + length + .1);
+  }
+  function brush(out, at, freq, length, volume, attack = .008) {
+    const source = ctx.createBufferSource(), env = gain(out, 0);
+    source.buffer = noise;
+    source.connect(filter(env, 'bandpass', freq, .88));
+    env.gain.setValueAtTime(0, at);
+    env.gain.linearRampToValueAtTime(volume, at + attack);
+    env.gain.exponentialRampToValueAtTime(.00001, at + length);
+    source.start(at, Math.random() * 2);
+    source.stop(at + length + .01);
+  }
+
+  // 《江面早班车》：每行一小节，低音、右手和弦转位、八分音符旋律（0 为留白）。
+  const verse = [
+    [36, [52, 59, 62, 67], [0, 0, 71, 74, 0, 76, 0, 74]], // Cmaj9
+    [35, [50, 55, 62, 69], [71, 0, 0, 0, 69, 0, 67, 0]], // G/B
+    [33, [52, 55, 60, 71], [0, 0, 64, 67, 69, 0, 71, 0]], // Am9
+    [38, [54, 60, 64, 71], [69, 0, 0, 0, 0, 0, 66, 69]], // D13
+    [31, [54, 59, 62, 69], [71, 0, 0, 74, 0, 0, 69, 0]], // Gmaj9
+    [40, [55, 59, 62, 66], [67, 0, 66, 0, 64, 0, 0, 0]], // Em9
+    [33, [55, 60, 64, 69], [0, 0, 0, 64, 67, 0, 72, 0]],
+    [38, [55, 60, 64, 69], [69, 0, 0, 0, 0, 0, 0, 0]]
+  ];
+  // 同一和声上的应答句，驾驶段由应答句领奏，回程再带出菜单主题。
+  const answer = [
+    [0, 67, 71, 0, 74, 76, 0, 0], [74, 0, 69, 71, 0, 0, 0, 0],
+    [69, 0, 67, 0, 0, 64, 0, 67], [66, 0, 69, 0, 0, 0, 0, 0],
+    [0, 0, 67, 69, 71, 0, 74, 0], [76, 0, 71, 0, 67, 0, 0, 0],
+    [0, 0, 69, 0, 71, 72, 0, 0], [69, 0, 67, 0, 0, 0, 0, 0]
+  ];
+  const bridge = [
+    [35, [54, 57, 62, 66], [0, 0, 74, 0, 78, 0, 0, 76]], // Bm7
+    [40, [56, 62, 66, 71], [74, 0, 71, 0, 0, 0, 0, 0]], // E9
+    [33, [55, 60, 64, 71], [72, 0, 71, 69, 0, 0, 67, 0]],
+    [38, [54, 60, 64, 69], [66, 0, 0, 0, 0, 0, 0, 69]],
+    [36, [52, 59, 64, 67], [71, 0, 76, 0, 0, 0, 74, 0]],
+    [36, [51, 57, 62, 67], [75, 0, 74, 0, 0, 0, 0, 0]], // Cm6/9
+    [35, [50, 55, 62, 67], [71, 0, 0, 69, 67, 0, 0, 0]],
+    [38, [54, 60, 64, 69], [0, 0, 66, 69, 0, 0, 0, 0]]
+  ];
+  const coda = [verse[4], verse[5], verse[0], verse[3], bridge[4], bridge[5], verse[4],
+    [31, [52, 59, 62, 69], [67, 0, 0, 0, 0, 0, 0, 0]]];
+
+  function arrange() {
+    const kind = state === 'menu' || state === 'end' ? state : 'ride';
+    const level = { menu: 1, drive: .76, approach: .4, score: .29, end: .94 }[state];
+    if (!score || score.kind !== kind) {
+      if (score) fade(score.mix.gain, 0, .115);
+      if (score && kind === 'menu') {
+        // 暂停中退出驾驶时，不把冻结的报警、车门或评分尾音带回菜单。
+        fade(chimes.gain, 0, .012);
+        fade(cabin.gain, 0, .012);
+        chimes = gain(cues);
+        cabin = gain(trainMix);
+        last.clear();
+      }
+      const mix = gain(room, 0);
+      score = { kind, mix, keys: pan(mix, -.24), lead: pan(mix, .22),
+        step: 0, beat: 60 / ({ menu: 84, ride: 94, end: 81 }[kind]), at: ctx.currentTime + .027 };
+    }
+    fade(score.mix.gain, level, .2);
+  }
+  function piano(out, t, key, len, v) {
+    const f = hz(key);
+    note(out, t, f, len, v, 'keys');
+    // 琴槌触簧片时短暂的非整数泛音，很快退回温暖的基音。
+    note(out, t, f * 3.012, .12, v * .135, 'sine', null, .004);
+  }
+  function musicStep(s) {
+    const { step, beat, at: t, mix, keys, lead, kind } = s;
+    const pos = step % 8, bar = Math.floor(step / 8), section = (bar >> 3) % 4;
+    const ending = kind === 'end', moving = kind === 'ride';
+    const part = ending ? coda : section === 2 ? bridge : verse;
+    const [root, chord, theme] = part[bar % 8];
+    const melody = !ending && section === (moving ? 0 : 1) ? answer[bar % 8] : theme;
+    const spare = state === 'approach' || state === 'score';
+    const light = section === 1 || (ending && section % 2);
+    if (pos === 0 || (pos === (bar % 2 ? 3 : 5) && !spare && bar % 4 !== 3)) {
+      const accent = pos === 0;
+      chord.forEach((m, j) => {
+        if (!accent && (j === 0 || (light && j === 2))) return;
+        piano(keys, t + j * .012, m, beat * (accent ? 3.35 : 1.22), accent ? .071 : .041);
+      });
+      if (accent) note(mix, t, hz(root), beat * 2.6, .146, 'bass');
+    }
+    if (state === 'score') return;
+    if (!spare && pos === 4 && (moving || bar % 2 === 0)) {
+      note(mix, t, hz(root + (bar % 3 ? 7 : 12)), beat * 1.3, .093, 'bass');
+    }
+    if (spare && pos === 1 && bar % 2 === 0) {
+      note(lead, t, hz(chord[2] + 12), 1.3, .083, 'bell');
+    } else if (!spare && melody[pos] && (!light || bar % 2 === 0)) {
+      const m = melody[pos];
+      const sustain = melody[pos + 1] ? .72 : melody[pos + 2] ? 1.28 : 2.1;
+      piano(lead, t + .015, m, sustain * beat, pos % 2 ? .084 : .102);
+    }
+    if (spare || ending || (!moving && light)) return;
+    // 柔鼓、刷镲与不完全对齐的弱拍，行驶时增加律动而不提高主旋律音量。
+    if (pos === 0 || (moving && pos === (bar % 2 ? 5 : 4))) {
+      note(mix, t, 104, .155, .112, 'sine', 48, .005);
+    }
+    if (pos === 2 || pos === 6) brush(mix, t + .015, 1250, .34, .123, .021);
+    if (pos % 2 || (moving && section === 3)) brush(mix, t, 4260, .107, pos === 7 ? .044 : .031);
+  }
+
+  // 列车只建立一套持续声源；车速、牵引和制动改变其频率与电平，不重复 start。
+  function loop(type, frequency, q) {
+    const level = gain(tracks, 0);
+    let source, pitch;
+    if (q) {
+      source = ctx.createBufferSource();
+      source.buffer = noise;
+      source.loop = true;
+      const band = filter(level, type, frequency, q);
+      pitch = band.frequency;
+      source.connect(band);
+      source.start(0, Math.random() * 3);
+    } else {
+      source = ctx.createOscillator();
+      if (type !== 'sine') source.setPeriodicWave(waves[type]);
+      source.frequency.value = frequency;
+      pitch = source.frequency;
+      source.connect(level);
+      source.start();
+    }
+    return (freq, amplitude) => {
+      fade(pitch, freq, .07);
+      fade(level.gain, amplitude, .11);
+    };
+  }
+  function updateTrain() {
+    const roll = Math.sqrt(speed / (100 + Math.max(0, speed - 70) * .6));
+    const slow = clamp(speed / 10);
+    const power = mode === 'power', emergency = mode === 'emergency';
+    const brake = emergency || mode === 'brake';
+    const f = 49 + speed * 1.72;
+    const torque = power ? .061 : brake ? .031 : mode === 'idle' ? .023 : .011;
+    engine.motor(f, torque * (power ? .54 + .46 * slow : slow) / (1 + speed / 160));
+    engine.gear(127 + 2.05 * f, (power ? .014 : brake ? .007 : .002) * slow / (1 + speed / 80));
+    engine.wheels(93 + speed * 1.26, .52 * roll);
+    engine.wind(245 + speed * 2.3, .172 * roll);
+    engine.air(650 + 2.55 * speed, (emergency ? .42 : brake ? .18 : 0) * slow);
+  }
+  function train(kmh, control) {
+    const v = Number.isFinite(kmh) ? clamp(kmh, 320) : 0;
+    if (v === speed && control === mode) return;
+    if (ctx && ctx.currentTime < nextUpdate && mode === control && v > 0) return;
+    speed = v;
+    mode = control;
+    if (ctx && riding()) {
+      nextUpdate = ctx.currentTime + .038;
+      updateTrain();
+    }
+  }
+  function tick() {
+    if (!ctx || stopped() || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    // 音频时钟预排；长帧后跳过迟到的音符，不集中补播。
+    while (score.at < now + .18) {
+      if (score.at >= now - .018 && settings.bgm && !settings.muted && settings.master && settings.music) musicStep(score);
+      score.at += (score.step % 2 ? .454 : .546) * score.beat;
+      score.step++;
+    }
+    if (riding() && speed > 1 && settings.sfx && !settings.muted && settings.master && settings.train) {
+      distance += Math.min(.16, now - railTime) * speed / 3.6;
+      if (distance >= 25) {
+        distance %= 25;
+        const velocity = clamp(speed / 85);
+        for (const gap of [0, Math.min(.195, 8.1 / speed)]) {
+          note(tracks, now + gap, 144 + speed * .27, .062, .041 * velocity, 'sine', 73);
+          brush(tracks, now + gap, 530, .086, .14 * velocity);
+        }
+      }
+    } else distance = 0;
+    railTime = now;
+  }
+
+  // 提示音：音阶、相邻音间距、衰减时长、力度、重触发间隔（秒）。
+  const signals = {
+    click:     [[74],              0, .066, .105, .065],
+    line:      [[67, 74],       .078, .181, .128, .14],
+    direction: [[76, 71],       .083, .162, .126, .14],
+    start:     [[62, 67, 71],   .127, .419, .149, .75],
+    emergency: [[64, 57, 64],   .155, .174, .194, 1.25],
+    overspeed: [[76, 76],       .219, .157, .166, 2.2],
+    approach:  [[71, 74, 69],   .197, .387, .162, 3],
+    enter:     [[74, 71],       .17,  .341, .151, 2],
+    arrival:   [[67, 71, 74, 79],.146,.454, .137, 1.4],
+    early:     [[69, 64],       .21,  .32,  .144, 1.1],
+    late:      [[71, 67, 62],   .161, .26,  .143, 1.1],
+    miss:      [[66, 60, 57],   .235, .375, .166, 1.6],
+    open:      [[71, 76],       .143, .211, .121, 1],
+    close:     [[74, 74, 71],   .162, .142, .137, 1],
+    deny:      [[59, 57],       .112, .123, .148, .53],
+    excellent: [[67, 71, 74, 78, 79],.12,.471,.146, 1.4],
+    ordinary:  [[67, 74, 71],   .18,  .413, .133, 1.4],
+    poor:      [[62, 60, 59],   .21,  .329, .138, 1.4],
+    finish:    [[62, 67, 71, 74, 76, 79],.15,.541,.154, 2],
+    restart:   [[64, 67, 71],   .091, .198, .118, .43],
+    home:      [[74, 71, 67],   .105, .24,  .119, .43]
+  };
+  function play(event) {
+    if (!ctx || stopped() || !settings.sfx || settings.muted || !settings.master) return;
+    const signal = Object.prototype.hasOwnProperty.call(signals, event) ? signals[event] : null;
+    if (!signal && event !== 'launch' && event !== 'brake') return;
+    const t = ctx.currentTime + .008;
+    if (t < (last.get(event) ?? -1)) return;
+    last.set(event, t + (signal ? signal[4] : event === 'brake' ? .62 : 1.12));
+    if (signal && settings.cue) {
+      const [notes, spacing, duration, volume] = signal;
+      const out = ['click', 'line', 'direction', 'start', 'restart', 'home'].includes(event) ? cues : chimes;
+      notes.forEach((n, i) => note(out, t + i * spacing, hz(n), duration, volume * (1 - i * .025), 'bell'));
+      if (signal[4] >= 1) {
+        duck.gain.cancelScheduledValues(t);
+        duck.gain.setTargetAtTime(.59, t, .045);
+        duck.gain.setTargetAtTime(1, t + spacing * notes.length, .22);
+      }
+    }
+    if (!settings.train) return;
+    if (event === 'launch') {
+      brush(cabin, t, 390, .67, .22, .054);
+      note(cabin, t, 66, .6, .073, 'drive', 134, .096);
+    } else if (event === 'brake' || event === 'emergency') {
+      const hard = event === 'emergency';
+      brush(cabin, t, hard ? 1000 : 680, hard ? 1.12 : .56, hard ? .53 : .24, .055);
+      note(cabin, t, hard ? 189 : 104, hard ? .73 : .35, hard ? .103 : .056, 'drive', 52);
+    } else if (event === 'open' || event === 'close') {
+      const open = event === 'open', start = t + (open ? .094 : .39);
+      brush(cabin, start, open ? 710 : 490, .83, .32, .074);
+      note(cabin, start, open ? 117 : 194, .671, .049, 'drive', open ? 182 : 89, .106);
+      note(cabin, start + .63, 114, .099, open ? .066 : .128, 'bass', 68);
+    }
+  }
+
+  function resume() {
+    if (ctx.state !== 'running' || sleepTimer) ctx.resume().catch(() => {});
+  }
+  function sync() {
+    clearTimeout(sleepTimer);
+    levels();
+    if (stopped()) {
+      clearInterval(timer);
+      timer = null;
+      sleepTimer = setTimeout(() => {
+        if (stopped()) ctx.suspend().catch(() => {});
+      }, 105);
+      return;
+    }
+    resume();
+    sleepTimer = null;
+    arrange();
+    if (!riding()) { mode = 'idle'; speed = 0; }
+    updateTrain();
+    if (!timer) {
+      railTime = ctx.currentTime;
+      if (score.at < railTime) score.at = railTime + .025;
+      timer = setInterval(tick, 54);
+    }
+    tick();
+  }
+  function scene(name) {
+    if (document.hidden) name = 'hidden';
+    if (name === state || !['menu', 'drive', 'approach', 'score', 'end', 'pause', 'hidden'].includes(name)) return;
+    state = name;
+    if (ctx) sync();
+  }
+  function unlock() {
+    if (disabled) return;
+    if (ctx) { if (!stopped()) resume(); return; }
+    try {
+      init();
+      sync();
+    } catch (_) {
+      disabled = true;
+      if (ctx) ctx.close().catch(() => {});
+      ctx = null;
+    }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) scene('hidden'); });
+  window.Sound = Object.freeze({ unlock, scene, train, play, configure });
+})();
+
+</script>
+  <script>
+// game.js
+(() => {
+  'use strict';
+  const $ = (s) => document.getElementById(s),
+    icon = (id) => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
+  const { Ride, routeFor, grade, ZONE } = Metro,
+    panel = $('panel'),
+    game = $('game');
+  const text = (id, s) => {
+    const el = $(id);
+    if (el.textContent !== String(s)) el.textContent = s;
+  };
+  const km = (n) => (n / 1000).toFixed(1) + ' km',
+    sign = (n) => (n >= 0.05 ? '+' : '') + n.toFixed(1),
+    cap = (n) => Math.max(0, Math.min(1, n));
+  const clock = (s) =>
+    [...(s >= 3600 ? [Math.floor(s / 3600)] : []), Math.floor(s / 60) % 60, Math.floor(s % 60)]
+      .map((x) => String(x).padStart(2, '0'))
+      .join(':');
+  const defaults = { master: 0.72, music: 0.48, train: 0.63, cue: 0.72, muted: false, bgm: true, sfx: true };
+  let mix = { ...defaults };
+  try {
+    const saved = JSON.parse(localStorage.getItem('metro-mix-v1'));
+    if (saved)
+      for (const [k, v] of Object.entries(defaults)) {
+        if (typeof saved[k] === typeof v) mix[k] = typeof v === 'number' ? cap(saved[k]) : saved[k];
+      }
+  } catch {}
+  function configure() {
+    Sound.configure(mix);
+    $('volume').innerHTML = icon(mix.muted || !mix.master || (!mix.bgm && !mix.sfx) ? 'silent' : 'sound');
+    try {
+      localStorage.setItem('metro-mix-v1', JSON.stringify(mix));
+    } catch {}
+  }
+  configure();
+  document.addEventListener(
+    'pointerdown',
+    (ev) => {
+      if (ev.target.closest('button,input,label')) Sound.unlock();
+    },
+    true
+  );
+  document.addEventListener(
+    'click',
+    (ev) => {
+      if (ev.target.closest('button,input')) {
+        Sound.unlock();
+        if (!ev.target.closest('.line,#swap,#branch,#start,#controls button,[data-action="next"]'))
+          Sound.play('click');
+      }
+    },
+    true
+  );
+  let chosen = LINES[0],
+    branch = 0,
+    reverse = false,
+    first = 0,
+    route,
+    ride = null;
+  let modal = '',
+    behind = '',
+    pending = 0,
+    noticeId = 0,
+    openDoor = 0,
+    doorGoal = 0,
+    lastDraw = 0,
+    prev = 0,
+    time = 0,
+    lastPaint = 0;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const holds = new Map(),
+    acceptsHold = () => ride?.phase === 'drive' && !modal,
+    active = () => acceptsHold() && !pending;
+  const play = (e) => Sound.play(e);
+  function audioScene() {
+    const state = document.hidden
+      ? 'hidden'
+      : !ride
+        ? 'menu'
+        : modal === 'pause' || behind === 'pause'
+          ? 'pause'
+          : ride.phase !== 'drive'
+            ? ride.phase
+            : ride.approach
+              ? 'approach'
+              : 'drive';
+    Sound.scene(state);
+  }
+  function color(l) {
+    const [r, g, b] = l.color
+      .slice(1)
+      .match(/../g)
+      .map((n) => parseInt(n, 16));
+    return `--lc:${l.color};--fg:${r * 0.29 + g * 0.62 + b * 0.09 > 147 ? '#102439' : '#fff'}`;
+  }
+  function tag(l, label = l.name) {
+    return `<span class="tag" style="${color(l)}" title="${l.name}">${label}</span>`;
+  }
+  const short = (l) => ({ PJ: '浦江', MF: '磁浮', JC: '机场' })[l.id] || l.id;
+  function transfer(name) {
+    return (TRANSFERS[name] || [])
+      .filter((id) => id !== chosen.id)
+      .map((id) => {
+        const l = LINES.find((i) => i.id === id);
+        return tag(l, short(l));
+      })
+      .join('');
+  }
+  function refreshMenu() {
+    route = routeFor(chosen, branch, reverse, first, $('practice').checked);
+    document.documentElement.style.setProperty('--line', chosen.color);
+    for (const el of $('lines').children) el.setAttribute('aria-pressed', el.dataset.line === chosen.id);
+    const round = route.ring && !route.single;
+    text('from-label', first ? '选定起点' : '始发站');
+    text('to-label', round ? `${route.direction} · 途经` : '终点站');
+    for (const [id, name] of [
+      ['from', route.names[0]],
+      ['to', round ? route.names[1] : route.names.at(-1)],
+    ]) {
+      text(id, name);
+      $(id).classList.toggle('long', name.length > 5);
+    }
+    $('swap').title = round ? '内外圈切换' : '切换方向';
+    $('branch').hidden = chosen.routes.length === 1;
+    $('branch').innerHTML = chosen.routes[branch].label + icon('swap-icon');
+    text('badge', chosen.name);
+    $('badge').style.cssText = color(chosen);
+    text('numbers', `${route.names.length - (round ? 1 : 0)} 站${round ? '一圈' : ''} · ${km(route.total)}`);
+    lastDraw = 0;
+  }
+  $('lines').innerHTML = LINES.map(
+    (l) =>
+      `<button class="line${Number(l.id) ? '' : ' special'}" aria-label="${l.name}" title="${l.name}" data-line="${l.id}" style="${color(l)}">${Number(l.id) || l.name}</button>`
+  ).join('');
+  text('total-lines', `共 ${LINES.length} 条线路`);
+  $('lines').onclick = (e) => {
+    const el = e.target.closest('[data-line]');
+    if (!el) return;
+    chosen = LINES.find((l) => l.id === el.dataset.line);
+    first = branch = 0;
+    reverse = false;
+    refreshMenu();
+    play('line');
+  };
+  function flip() {
+    if (first && chosen.id === '4') first = chosen.routes[0].meters.length - first;
+    else if (first) {
+      const n = chosen.routes[branch].stops.length - 1 - first;
+      first = n < chosen.routes[branch].meters.length ? n : 0;
+    }
+    reverse = !reverse;
+    refreshMenu();
+    play('direction');
+  }
+  function switchBranch(n) {
+    branch = n;
+    first = 0;
+    refreshMenu();
+    play('line');
+  }
+  $('branch').onclick = () => switchBranch((branch + 1) % chosen.routes.length);
+  $('swap').onclick = flip;
+  $('practice').onchange = refreshMenu;
+  function clearNotice() {
+    clearTimeout(noticeId);
+    $('notice').hidden = true;
+  }
+  function notify(s, duration = 1650) {
+    clearNotice();
+    text('notice', s);
+    $('notice').hidden = false;
+    noticeId = setTimeout(clearNotice, duration);
+  }
+  function inputs() {
+    const v = [...holds.values()],
+      brake = v.includes('brake'),
+      power = !brake && v.includes('power');
+    $('brakeKey').classList.toggle('held', brake);
+    $('powerKey').classList.toggle('held', power);
+    return [power, brake];
+  }
+  function clearInputs() {
+    holds.clear();
+    inputs();
+  }
+  function resetView(driving) {
+    clearInputs();
+    clearNotice();
+    clearTimeout(pending);
+    pending = 0;
+    openDoor = doorGoal = 0;
+    prev = 0;
+    lastDraw = 0;
+    lastPaint = 0;
+    dismiss();
+    game.classList.toggle('driving', driving);
+    for (const id of ['wordmark', 'menu', 'help']) $(id).hidden = driving;
+    for (const id of ['journey', 'drive', 'pauseBtn', 'current']) $(id).hidden = !driving;
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    window.scrollTo(0, 0);
+  }
+  function home() {
+    ride = null;
+    resetView(false);
+    refreshMenu();
+    Sound.train(0, 'idle');
+    audioScene();
+    play('home');
+  }
+  function start(again = false) {
+    ride = new Ride(route, play);
+    resetView(true);
+    legUI();
+    hud();
+    audioScene();
+    Sound.train(0, 'idle');
+    play(again ? 'restart' : 'start');
+  }
+  $('start').onclick = () => start();
+  const pt = (f, r = 109) => {
+    const a = ((153 + 234 * f) * Math.PI) / 180;
+    return `${126 + Math.cos(a) * r} ${121 + Math.sin(a) * r}`;
+  };
+  const arc = (f) => `M${pt(0)} A109 109 0 ${234 * f > 180 ? 1 : 0} 1 ${pt(f)}`;
+  $('track-arc').setAttribute('d', arc(1));
+  $('marks').setAttribute(
+    'd',
+    Array.from({ length: 41 }, (_, i) => `M${pt(i / 40, 96)}L${pt(i / 40, i % 5 ? 92 : 86)}`).join(' ')
+  );
+  function legUI() {
+    $('route-name').style.cssText = color(chosen);
+    text('route-name', chosen.name);
+    text('dir-name', (route.single ? '练习 · ' : '') + route.direction);
+    text('next-name', route.names[ride.i]);
+    $('crossings').innerHTML = transfer(route.names[ride.i]);
+    text('step', `区间 ${ride.i} / ${route.d.length}`);
+    text('vmax', route.limit);
+  }
+  function hud() {
+    const m = ride,
+      left = m.remaining,
+      fine = left <= 30,
+      u = route.limit * 1.1,
+      stop = m.predict(),
+      delta = left - stop;
+    text('timer', clock(m.t));
+    text(
+      'mileage',
+      `行 ${(m.x / 1000).toFixed(2)} · 余 ${Math.max(0, (route.total - m.x) / 1000).toFixed(2)} km`
+    );
+    text('speed', Math.round(m.speed));
+    text('limit', m.limit);
+    $('drive').classList.toggle('over', m.over);
+    $('speed-arc').setAttribute('d', m.v ? arc(cap(m.speed / u)) : '');
+    $('limit-mark').setAttribute('d', `M${pt(m.limit / u, 98)}L${pt(m.limit / u, 119)}`);
+    const state = m.canOpen
+      ? '停稳待开门'
+      : m.phase === 'score'
+        ? m.rows.at(-1).success
+          ? '车门开启'
+          : '已越站'
+        : m.over
+          ? '超速'
+          : {
+              power: '加速',
+              brake: '制动',
+              emergency: '紧急制动',
+              idle: m.running ? '提前停稳' : '待发车',
+              coast: '滑行',
+            }[m.mode];
+    text('state', state);
+    text('distance', Math.abs(left).toFixed(fine ? 1 : 0) + ' m');
+    text('dist-label', left < 0 ? '已越过停车标' : '距停车标');
+    const linePos = fine ? 0.5 - left / 60 : 1 - left / m.length;
+    $('scale').classList.toggle('fine', fine);
+    $('progress').style.width = $('dot').style.left = cap(linePos) * 100 + '%';
+    $('marker').style.left = (fine ? 0.5 : cap(1 - stop / m.length)) * 100 + '%';
+    const approach = m.approach;
+    text('predict', fine ? '绿色停车区 ±12 m' : `制动距离 ${Math.round(stop)} m`);
+    text(
+      'target-time',
+      fine
+        ? `${m.stopped ? '' : '预计'}${delta > 0 ? '早' : '晚'}停 ${Math.abs(delta).toFixed(1)} m`
+        : approach && m.mode !== 'brake' && m.mode !== 'emergency'
+          ? delta > 0
+            ? `距制动点 ${Math.round(delta)} m`
+            : '已过制动点'
+          : `计划 ${clock(m.plan)} · ${clock(m.elapsed)}`
+    );
+    const [style, hint] = m.instruction;
+    text(
+      'hint',
+      m.phase === 'score' ? (m.rows.at(-1).success ? '停车成功，乘客上下车' : '已越站，本站未停靠') : hint
+    );
+    $('hint').className = style;
+    $('doorKey').classList.toggle('ready', m.canOpen);
+  }
+  function show(type, title, body, closable = true) {
+    modal = type;
+    clearInputs();
+    clearNotice();
+    panel.className = type;
+    panel.innerHTML =
+      `<div class="bar-title"><h2 id="panel-title">${title}</h2>${closable ? `<button aria-label="关闭" data-action="back">${icon('close')}</button>` : ''}</div>` +
+      body;
+    if (!panel.open) panel.showModal();
+    panel.scrollTop = 0;
+    const target = panel.querySelector('[data-focus]');
+    if (target) target.focus({ preventScroll: true });
+    audioScene();
+  }
+  function dismiss() {
+    if (panel.open) panel.close();
+    modal = behind = '';
+    clearInputs();
+    prev = 0;
+    lastDraw = 0;
+    audioScene();
+  }
+  function back() {
+    if (modal === 'score' || modal === 'end') return;
+    if (behind === 'pause') {
+      behind = '';
+      pause();
+    } else dismiss();
+  }
+  panel.addEventListener('cancel', (ev) => {
+    ev.preventDefault();
+    back();
+  });
+  panel.addEventListener('click', (ev) => {
+    if (ev.target === panel) {
+      const r = panel.getBoundingClientRect();
+      if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) back();
+    }
+    const el = ev.target.closest('[data-action]');
+    if (!el) return;
+    const actions = {
+      back,
+      home,
+      help: guide,
+      settings: settings,
+      again: () => start(true),
+      next: continueRide,
+      reverse: () => {
+        flip();
+        stations();
+      },
+      branch: () => {
+        switchBranch(+el.dataset.j);
+        stations();
+      },
+      first: () => {
+        first = +el.dataset.j;
+        refreshMenu();
+        back();
+      },
+      reset: () => {
+        mix = { ...defaults };
+        configure();
+        settings();
+        play('line');
+      },
+    };
+    actions[el.dataset.action]?.();
+  });
+  function stations() {
+    const r = routeFor(chosen, branch, reverse);
+    const list = r.names
+      .map(
+        (name, j) =>
+          `<li class="station-item"><span>${name}</span><span class="transfer">${transfer(name)}</span><small>${km(r.km[j])}</small>${j < r.d.length ? `<button data-action="first" data-j="${j}" class="${j === first ? 'picked' : ''}">${j === first ? '起点' : '从这开'}</button>` : ''}</li>`
+      )
+      .join('');
+    show(
+      'route',
+      chosen.name + ' · ' + r.direction,
+      `<div class="links">${chosen.routes.length > 1 ? chosen.routes.map((b, j) => `<button data-action="branch" data-j="${j}" class="${branch === j ? 'active' : ''}">${b.label}</button>`).join('') : ''}<button data-action="reverse">${icon('swap-icon')}切换方向</button></div>
+      <h3>${r.names[0]} 至 ${r.names.at(-1)}${r.ring ? '（一圈）' : ''}</h3><p>全程约 ${km(r.total)}。色标为换乘线，含出站换乘。可选择途中起点${r.ring ? '，绕行一圈' : ''}。</p><ol class="stations">${list}</ol>`
+    );
+  }
+  $('show-route').onclick = stations;
+  function guide() {
+    if (modal === 'pause') behind = 'pause';
+    show(
+      'help',
+      '驾驶指南',
+      `<p>第一次上车？选「单站练习」，或试试只有 6 站的浦江线。在「全线站点」还能挑选沿途任意起点。</p>
+      <h3>发车与制动</h3><ul>
+      <li>长按 <kbd>W</kbd> / <kbd>↑</kbd> 加速，松开滑行。接近黄色限速刻度时松手，车速偏低再加速。远距离巡航会加快模拟时间，高速进站会放慢。</li>
+      <li>蓝点是车头，黄线是按当前速度算出的制动点。接近时松开加速，看到「现在制动」按住 <kbd>S</kbd> / <kbd>↓</kbd>。提示制动偏早时，先松开再刹。</li>
+      <li>最后 30 米切到对标尺，黄线变成停车标。蓝点停在绿色区（±${ZONE} 米）就能按 <kbd>空格</kbd> 开门。停早了可轻点加速补位；越过红区起点算越站。</li>
+      <li>也可以直接按住屏幕按钮。<kbd>Esc</kbd> 暂停，<kbd>R</kbd> 从本趟起点重开。切到后台会自动暂停。</li></ul>
+      <h3>每站 100 分</h3><p>对标误差 1 米内、到站时间差 4 秒内不扣分。超出后，停车每米约扣 2.3 分，时间每秒扣 1 分（最多 22 分）。进入停车区时超过 21 km/h 再扣最多 12 分。</p>
+      <p>超过限速 3 km/h 记一次，扣 7 分（最多 20 分），回到限速内 2 秒后才重新计次。高速时若常用制动已无法停进站台，再按制动会触发急刹，每次扣 9 分（最多 18 分）。区间提前停稳扣 5 分，越站记 0 分。平均 92 / 80 / 60 分依次为 S / A / B，以下为 C。</p>
+      <h3>关于线网</h3><p>按 2026 年 12 月 19 日核对的 21 条运营线制作，含 5、10、11 号线分支和 4 号线内外圈。站距为估算，限速与计划用时为游戏参数，上海江景为原创示意。</p>
+      <div class="panel-actions"><button class="primary" data-action="back">知道了</button></div>`
+    );
+  }
+  $('help').onclick = guide;
+  function settings() {
+    if (modal === 'pause') behind = 'pause';
+    const control = (id, name) =>
+      `<label class="row"><span>${name}</span>${
+        typeof mix[id] === 'boolean'
+          ? `<input data-setting="${id}" type="checkbox" class="switch" ${mix[id] ? 'checked' : ''}>`
+          : `<input data-setting="${id}" type="range" min="0" max="100" value="${Math.round(mix[id] * 100)}"><output>${Math.round(mix[id] * 100)}%</output>`
+      }</label>`;
+    show(
+      'sound',
+      '声音设置',
+      control('muted', '全部静音') +
+        control('master', '总音量') +
+        control('bgm', '背景音乐') +
+        control('music', '音乐音量') +
+        control('sfx', '列车和提示音') +
+        control('train', '列车音量') +
+        control('cue', '提示音量') +
+        `<div class="panel-actions"><button class="secondary" data-action="reset">恢复默认</button><button class="primary" data-action="back">完成</button></div>`
+    );
+  }
+  panel.addEventListener('input', (ev) => {
+    const input = ev.target,
+      k = input.dataset.setting;
+    if (!k) return;
+    mix[k] = input.type === 'checkbox' ? input.checked : +input.value / 100;
+    if (input.type === 'range') input.nextElementSibling.textContent = input.value + '%';
+    configure();
+  });
+  function pause() {
+    if (!ride || ride.phase !== 'drive' || pending) return;
+    show(
+      'pause',
+      '行程暂停',
+      `<p>${chosen.name} · ${route.direction}　下一站 ${route.names[ride.i]}</p><div class="stack" style="margin-top:18px">
+      <button class="primary" data-action="back" data-focus>${icon('play')}继续驾驶</button>
+      <div class="links"><button data-action="help">${icon('book')}驾驶指南</button><button data-action="settings">${icon('sound')}声音设置</button></div>
+      <button class="secondary" data-action="again">${icon('again')}重新开始</button><button class="secondary" data-action="home">${icon('home')}返回主菜单</button></div>`
+    );
+  }
+  $('pauseBtn').onclick = pause;
+  $('volume').onclick = () => {
+    if (ride) {
+      if (!active()) return;
+      behind = 'pause';
+    }
+    settings();
+  };
+  if (!document.fullscreenEnabled) $('full').hidden = true;
+  $('full').onclick = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      notify('浏览器未开放全屏，可使用窗口模式');
+    }
+  };
+  document.onfullscreenchange = () => {
+    const f = !!document.fullscreenElement;
+    $('full').innerHTML = icon(f ? 'shrink' : 'expand');
+    $('full').setAttribute('aria-label', f ? '退出全屏' : '全屏');
+  };
+  function score() {
+    const item = ride.rows.at(-1),
+      final = ride.i === route.d.length,
+      [rank, word, color] = grade(item.score);
+    play(item.score >= 92 ? 'excellent' : item.score >= 60 ? 'ordinary' : 'poor');
+    const why =
+      item.loss.map(([reason, n]) => `<span>${reason} −${n}</span>`).join('') ||
+      '<span class="ok">精准、准点，无扣分</span>';
+    const after = final ? '查看总评' : item.success ? '关门并继续' : '继续驾驶';
+    const position = !item.success
+      ? '越站未停'
+      : Math.abs(item.err) < 0.05
+        ? '准确对标'
+        : `${item.err < 0 ? '早停' : '晚停'} ${Math.abs(item.err).toFixed(1)} m`;
+    show(
+      'score',
+      item.station + ' · 本站评分',
+      `<div class="card-top"><div class="rank" style="--rank:${color}"><strong>${item.score}</strong><b>${rank} ${word}</b></div><small>${item.success ? '车门已开' : '未开门'} · ${ride.i}/${route.d.length}</small></div>
+      <div class="scorebox"><div class="pair"><span>停车位置</span><b>${position}</b></div><div class="pair"><span>到站时间差</span><b>${sign(item.late)} 秒</b></div><div class="pair"><span>实际 / 计划用时</span><b>${clock(item.actual)} / ${clock(item.plan)}</b></div><div class="pair"><span>入区 / ${item.success ? '停车' : '越站'}速度</span><b>${item.entry.toFixed(1)} / ${item.speed.toFixed(1)} km/h</b></div></div>
+      <div class="loss">${why}</div><p>${final ? '本次行程已到终点。' : `下一站：${route.names[ride.i + 1]}${item.success ? '' : '，列车将保持当前速度继续。'}`}</p>
+      <div class="panel-actions"><button class="secondary" data-action="home">返回主菜单</button><button class="primary" data-action="next" data-focus>${after}</button></div>`,
+      false
+    );
+  }
+  function waitScore() {
+    if (pending) return;
+    clearInputs();
+    clearNotice();
+    doorGoal = ride.rows.at(-1).success ? 1 : 0;
+    hud();
+    audioScene();
+    pending = setTimeout(
+      () => {
+        pending = 0;
+        score();
+      },
+      doorGoal ? 680 : 400
+    );
+  }
+  function attemptOpen() {
+    if (!active()) return;
+    const msg = ride.open();
+    if (msg) notify(msg);
+    else waitScore();
+  }
+  $('doorKey').onclick = attemptOpen;
+  function continueRide() {
+    if (!ride || modal !== 'score') return;
+    const closing = !!doorGoal;
+    doorGoal = 0;
+    dismiss();
+    ride.next();
+    if (ride.phase === 'end') {
+      finish();
+      return;
+    }
+    legUI();
+    hud();
+    audioScene();
+    if (closing) {
+      notify('车门关闭中', 620);
+      pending = setTimeout(() => {
+        pending = 0;
+        prev = 0;
+        if (document.hidden || !document.hasFocus()) pause();
+      }, 640);
+    }
+  }
+  function finish() {
+    const a = ride.summary(),
+      [rank, word, color] = grade(a.mean),
+      n = ride.rows.length;
+    const stat = (key, value) => `<div>${key}<b>${value}</b></div>`;
+    const rows = ride.rows
+      .map(
+        (item) =>
+          `<tr><td>${item.station}${item.loss.length ? `<small>${item.loss.map(([name, v]) => name + ' −' + v).join('，')}</small>` : ''}</td><td>${item.success ? sign(item.err) : '越站'}</td><td>${sign(item.late)}</td><td>${item.entry.toFixed(1)}</td><td style="color:${grade(item.score)[2]}"><b>${item.score}</b></td></tr>`
+      )
+      .join('');
+    show(
+      'end',
+      route.single ? '练习总评' : '终点总评',
+      `<div class="summary-line">${tag(chosen)}<b>${route.names[0]} 至 ${route.names.at(-1)}${route.ring && !route.single ? ' · ' + route.direction : ''}</b><span>${km(route.total)}</span></div>
+      <div class="card-top"><div class="rank" style="--rank:${color}"><strong>${a.mean}</strong><b>${rank} ${word}</b></div><small>总分 ${a.points} / ${n * 100}　${clock(ride.t)}</small></div>
+      <div class="stats">${stat('成功停靠', `${a.count} / ${n} 站`)}${stat('平均停车误差', a.err === null ? '无停靠' : a.err.toFixed(1) + ' m')}${stat('平均时间误差', a.late.toFixed(1) + ' 秒')}${stat('超速', a.over + ' 次')}${stat('急刹', a.emg + ' 次')}${stat('最高速度', a.peak.toFixed(1) + ' km/h')}</div>
+      <h3>各站得分</h3><div class="details" tabindex="0" aria-label="各站评分明细"><table><thead><tr><th>车站</th><th>偏差 m</th><th>时差 s</th><th>入区 km/h</th><th>得分</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="panel-actions"><button class="secondary" data-action="home">${icon('home')}返回主菜单</button><button class="primary" data-action="again">${icon('again')}重新开始</button></div>`,
+      false
+    );
+    play('finish');
+  }
+  const keyMode = { KeyW: 'power', ArrowUp: 'power', KeyS: 'brake', ArrowDown: 'brake' };
+  window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    if (e.code === 'KeyR' && ride) {
+      e.preventDefault();
+      if (!e.repeat) {
+        Sound.unlock();
+        start(true);
+      }
+      return;
+    }
+    if (modal) {
+      if (e.repeat && (e.code === 'Space' || e.code === 'Enter')) e.preventDefault();
+      return;
+    }
+    if (!ride) return;
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      if (!e.repeat && active()) pause();
+      return;
+    }
+    if (!keyMode[e.code] && e.code !== 'Space') return;
+    e.preventDefault();
+    if (!acceptsHold() || e.repeat) return;
+    Sound.unlock();
+    if (e.code === 'Space') {
+      attemptOpen();
+      return;
+    }
+    holds.set(e.code, keyMode[e.code]);
+    inputs();
+  });
+  window.addEventListener('keyup', (e) => {
+    if (holds.delete(e.code)) inputs();
+  });
+  for (const el of document.querySelectorAll('[data-hold]')) {
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || !acceptsHold()) return;
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      holds.set(e.pointerId, el.dataset.hold);
+      inputs();
+      play('click');
+    });
+    for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
+      el.addEventListener(event, (e) => {
+        holds.delete(e.pointerId);
+        inputs();
+      });
+    el.oncontextmenu = (e) => e.preventDefault();
+  }
+  function leave() {
+    clearInputs();
+    if (active()) pause();
+  }
+  window.addEventListener('blur', leave);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) leave();
+    prev = 0;
+    audioScene();
+  });
+  window.addEventListener('resize', () => {
+    lastDraw = 0;
+  });
+  function frame(now) {
+    const dt = prev ? Math.min(0.1, (now - prev) / 1000) : 0;
+    prev = now;
+    if (active()) {
+      const [power, brake] = inputs();
+      ride.tick(dt, power, brake);
+      if (ride.phase === 'score') waitScore();
+      else {
+        Sound.train(ride.speed, ride.mode);
+        audioScene();
+        if (!lastPaint || now - lastPaint > 32) {
+          hud();
+          lastPaint = now;
+        }
+      }
+    }
+    const moving = ride && ride.v > 0 && active();
+    const animating = openDoor !== doorGoal;
+    if (animating) openDoor = cap(openDoor + Math.sign(doorGoal - openDoor) * dt * 1.8);
+    const interval = modal || reduced.matches ? Infinity : 1000 / 25;
+    if (!lastDraw || moving || animating || now - lastDraw > interval) {
+      if (lastDraw && !modal && !reduced.matches) time += Math.min(80, now - lastDraw) / 1000;
+      Scenery.draw(route, ride, openDoor, time);
+      lastDraw = now;
+    }
+    requestAnimationFrame(frame);
+  }
+  refreshMenu();
+  requestAnimationFrame(frame);
+})();
+
+</script>
+<script type="text/plain" id="data-notes">
+# 上海地铁驾驶模拟器 · 线路与里程
+
+**联网核对：2026-12-19（上海时间）｜21 条运营线路、24 条完整路径、48 个可选方向。** 采用常态载客范围，不是实时调度表。游戏内的站间距离均按**模拟估算值**使用，不是官方精确轨道里程。站序、站距、颜色、换乘表均已随游戏保存，游玩时不访问下列网站。
+
+## 可驾驶路径
+
+表中从左往右为正序，从右往左为逆序；每条路径均停靠所有已开放车站。站数含两端，区间数即从起点跑完全程需要到达的站次数。环线只计 26 个不同车站，最后回到宜山路再停一次。里程是各段估算米数之和，保留三位小数是为了复核相加结果，不代表实测精度。
+
+| 线路 / 路径 | 主题色 | 正序起点 | 正序终点 | 站数 | 区间数 | 估算 km |
+|:--|:--|:--|:--|--:|--:|--:|
+| 1 号线 | `#e3002b` | 莘庄 | 富锦路 | 28 | 27 | 36.889 |
+| 2 号线 | `#8cc220` | 蟠祥路·国家会计学院 | 浦东1号2号航站楼 | 31 | 30 | 61.940 |
+| 3 号线 | `#fcd600` | 上海南站 | 江杨北路 | 29 | 28 | 40.148 |
+| 4 号线 · 环线 | `#461d84` | 宜山路 | 宜山路 | 26 | 26 | 33.747 |
+| 5 号线 · 主线 | `#944d9a` | 莘庄 | 奉贤新城 | 15 | 14 | 27.198 |
+| 5 号线 · 支线 | `#944d9a` | 莘庄 | 闵行开发区 | 11 | 10 | 16.613 |
+| 6 号线 | `#d40068` | 东方体育中心 | 港城路 | 28 | 27 | 32.657 |
+| 7 号线 | `#ed6f00` | 美兰湖 | 花木路 | 33 | 32 | 43.425 |
+| 8 号线 | `#0094d8` | 沈杜公路 | 市光路 | 30 | 29 | 35.980 |
+| 9 号线 | `#87caed` | 上海松江站 | 曹路 | 35 | 34 | 63.820 |
+| 10 号线 · 主线 | `#c6afd4` | 基隆路 | 虹桥火车站 | 34 | 33 | 40.574 |
+| 10 号线 · 支线 | `#c6afd4` | 基隆路 | 航中路 | 33 | 32 | 39.252 |
+| 11 号线 · 主线 | `#871c2b` | 迪士尼 | 嘉定北 | 33 | 32 | 63.111 |
+| 11 号线 · 支线 | `#871c2b` | 迪士尼 | 花桥 | 37 | 36 | 73.688 |
+| 12 号线 | `#007a60` | 七莘路 | 金海路 | 32 | 31 | 39.906 |
+| 13 号线 | `#e999c0` | 金运路 | 张江路 | 31 | 30 | 38.030 |
+| 14 号线 | `#616020` | 封浜 | 桂桥路 | 30 | 29 | 38.199 |
+| 15 号线 | `#c8b38e` | 顾村公园 | 紫竹高新区 | 30 | 29 | 41.723 |
+| 16 号线 | `#98d1c0` | 龙阳路 | 滴水湖 | 13 | 12 | 58.819 |
+| 17 号线 | `#bb796f` | 虹桥火车站 | 西岑 | 14 | 13 | 41.086 |
+| 18 号线 | `#c09453` | 康文路 | 航头 | 31 | 30 | 44.222 |
+| 浦江线 | `#b5b6b6` | 沈杜公路 | 汇臻路 | 6 | 5 | 6.294 |
+| 磁浮线 | `#1c5f5b` | 龙阳路 | 浦东1号2号航站楼 | 2 | 1 | 29.863 |
+| 市域机场线 | `#cccccc` | 虹桥2号航站楼 | 浦东1号2号航站楼 | 7 | 6 | 58.522 |
+
+- **4 号线**：正序为内圈（顺时针），从宜山路先到虹桥路，最后从上海体育馆返回宜山路；逆序为外圈（逆时针）。[官网 4 号线首末班表数据](https://m.shmetro.com/interface/metromap/metromap.aspx?func=fltime&line=4)中，全程内圈宜山路 05:25、虹桥路 05:28，与[高德内圈站序](https://www.amap.com/ssr/search/busline/310100034536)相符。
+- **5 号线**：从莘庄共用 7 站至东川路，主线下一站江川路，支线下一站金平路；全线 19 站。[官网 5 号线时刻](https://m.shmetro.com/interface/metromap/metromap.aspx?func=fltime&line=5)列出两支均有莘庄始发的列车。
+- **10 号线**：从基隆路共用 30 站至龙溪路，分别经上海动物园、龙柏新村分往两端；全线 37 站。
+- **11 号线**：从迪士尼共用 30 站至嘉定新城，分别经白银路、上海赛车场分往两端；全线 40 站。保留昆山境内兆丰路、光明路、花桥；[花桥接续苏州 11 号线](https://www.gzw.sh.gov.cn/shgzw_zxzx_gqdt/20230620/dc6c91c8180d46299f7bf2106f64cc64.html)，不把苏州段拼入上海线路。
+
+## 为什么有 523 座、532 站项和 416 个站名？
+
+[上海地铁 18 号线二期开通公告](https://service.shmetro.com/yygg/5242.htm)和[新华社报道](https://www.news.cn/politics/20251227/e6cc5081be834fdcbc21d1d76c69db42/c.html)均公布全网 **21 条、906 公里、523 座车站**。不同统计对象不可直接相加或互换：
+
+1. 24 条路径各取一次正序，包含起点与环线返回点，共 **600 个站次**。减去宜山路返回点 1 次、三组主支线共用的 7、30、30 站，得到 **532 个“线路 × 站名”记录**。再把[3、4 号线虹桥路至宝山路共线段](https://www.thepaper.cn/newsDetail_forward_26558461)的 9 站各计一次，得到 **523**，与运营方公布值一致。这是本站表的复核算法，不是按名称全网去重。两线在宜山路也可换乘，但该站不是这 9 站之一；[宝山路改造后](https://service.shmetro.com/yygg/5340.htm)部分方向已分站台候车。
+2. 全网统一中文名称后，得到 **416 个不同站名**。其中 324 个只出现在一条线，72 个涉及两线、17 个涉及三线、2 个涉及四线、1 个涉及五线。例如龙阳路有 2、7、16、18 号线及磁浮线。这里的站名是游戏索引，不等于实体站房数。
+3. [高德上海地铁图](https://detail.amap.com/ssr/subway/shanghai-3100)把 5、10、11 号线的两支分列成 24 条。其 418 个原始名称中，国家会展中心附了不同线路后缀，浦东南路有一个带“原东昌路”的版本。按原字符串统计，133 个名称在多条路径出现，其中 43 个仅为同一条线两支共有，例如春申路、三林。排除这 43 个后，余下 90 个名称及各自接入线路数与[中国地铁通换乘清单](https://www.ditie.site/shanghai/transfers)逐项相符。
+4. 游戏列出 **92 个跨线站名**：上述 90 个，加上[申通地铁说明](https://www.shhk.gov.cn/xwzx/002008/002008040/20240922/5bca6d54-4f4d-4a6f-b307-e93a5f31bd6f.html)中明确要**出站换乘**的国家会展中心（2/17）和浦东南路（2/14）。这两处各有两座独立车站，不能理解为站内直通。换乘提示只说明线路联系，不保证同一站台、同一付费区或票价连续。
+
+[上海市交通委出站换乘问答](https://jtw.sh.gov.cn/zsk/20210707/e9b74f0f9aff4e70819586a5f0cefe11.html)列举了上海火车站、南京西路、长清路及虹桥2号航站楼部分方向等情况；[曹杨路与 14 号线之间](https://zh.wikipedia.org/wiki/曹杨路站)也涉及出站。新公告优先于旧图：[娄山关路](https://service.shmetro.com/yygg/4785.htm)、[景洪路](https://service.shmetro.com/yygg/5006.htm)已启用地下换乘通道。[市域机场线票务问答](https://service.shmetro.com/wzsywt/5743.htm)说明中春路、景洪路可在费区内换乘，两端机场则需出站；虹桥枢纽步行可达的 17 号线实际停在虹桥火车站，不记为停靠虹桥2号航站楼。
+
+## 运营范围、站名与颜色
+
+- **收录依据**：[上海市政府发布的全网首末班表](https://www.shanghai.gov.cn/nw17239/20260413/d8e14c16213246eba8fac7c23b2b04af.html)、[上海地铁官网时刻表](https://service.shmetro.com/hcskb/index.htm)及[运营公告](https://service.shmetro.com/yygg/index.htm)。官网的[线路数据](https://m.shmetro.com/interface/metromap/metromap.aspx?func=lines)列 1–18、41（浦江）、51（市域机场）共 20 线。逐线查询公开首末班数据，去掉不同时刻、方向的重复记录及名称首尾空白，得到 530 个线路站项；官网另列的磁浮线由[上海机场集团](https://www.shairport.com/cxf/index.html)核对两端。全部 24 条路径逐站与高德比对，方向不同的反转后比对。官网还提供[金山铁路](http://www.china-railway.com.cn/xwzx/zhxw/202408/t20240823_137546.html)查询入口，它不在上述 21 线名单中；同理不纳入有轨电车或外市线路。
+- **已纳入**：[11 号线康恒路](https://english.shanghai.gov.cn/en-Latest-WhatsNew/20240929/f07cf7b1f9e14f76a158207eb88f011f.html)、[17 号线西岑](https://service.shmetro.com/yygg/4679.htm)、[2 号线西延伸至蟠祥路·国家会计学院](https://jtw.sh.gov.cn/xwfb2/20251027/14557ac7aeaa4e95a61cce023ce01a55.html)、[18 号线二期 5 站](https://service.shmetro.com/yygg/5242.htm)，包括呼兰路与 1 号线换乘。按[更名公告](https://www.shhk.gov.cn/xwzx/002008/002008040/20240922/5bca6d54-4f4d-4a6f-b307-e93a5f31bd6f.html)和现行时刻表使用上海松江站、浦东1号2号航站楼等名称。4 号线原浦电路现为向城路，6 号线仍为浦电路，不相互标记换乘。
+- **未纳入**：正式运营表没有的站、线不作可玩内容。例：[14 号线龙居路](https://www.pudong.gov.cn/pudong-interaction-front/consult/content/18b251ccd2d240ef96f1640c02c6f32a)、18 号线江杨南路、5 号线平庄公路、[市域机场线后通段](https://www.shanghai.gov.cn/nw31406/20261013/cbaf7d81fa8e45258e4f2ebef3c77a80.html)。[13 号线西延伸施工](https://jtw.sh.gov.cn/xydt/20261109/a897b7da8cc4491099817483cebf6d2a.html)、[21 号线车辆调试](https://www.gzw.sh.gov.cn/shgzw_zxzx_gqdt/20261209/fa488b19d95f473f8e3c823c11391af0.html)、[22 号线开通前探访](https://www.thepaper.cn/newsDetail_forward_34606764)均不作为开通依据。游戏选择全程各站停车，不单列区间车、直达车、大站车、临时封站或施工班次。
+- **颜色**：采用核对当天上海地铁官网线路数据的 `color` 字段，而非高德图层或列车涂装；市域机场线的双灰线简化为单色。磁浮不在这 20 条动态数据中，使用[上海地铁颜色表](https://zh.wikipedia.org/wiki/Template:上海地铁颜色)的深青色。
+
+## 里程估算与数据校验
+
+`window.LINES` 中每条路径的 `meters[i]` 对应 `stops[i]` 到 `stops[i+1]`。逆向同时反转两数组的副本；累计里程按行驶顺序从零相加。`window.TRANSFERS` 以规范站名为键，列出所有关联线路的字符串 ID（含本线），同线分支不重复。`PJ`、`MF`、`JC` 分别表示浦江线、磁浮线、市域机场线。
+
+距离依据：中文维基百科贡献者，[《上海地铁车站列表》2026-11-12 版本](https://zh.wikipedia.org/w/index.php?oldid=95548739)（[条目与修订记录入口](https://zh.wikipedia.org/wiki/上海地铁车站列表)，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hans)）。按相邻站名匹配“站间距（米）”列，转为双向共用的游戏估算；取运营子集、归并未停站区间，分别重排主支线和环线。涉及该表的改编数据按同一许可提供。未复制线路图或时刻表图片。
+
+- 4 号线把原表宜山路行的 1,144 米放在正序末段。10 号线龙溪路、11 号线嘉定新城的两种距离按不同分支分别匹配。未停靠站保留通过距离：14 号线歇浦路—云山路为 939 + 1,883 = 2,822 米；18 号线爱辉路—长江西路为 1,769 + 1,251 = 3,020 米。
+- 个别站间距与相邻累计里程之差不完全一致，例如 8 号线成山路—耀华路、9 号线松江新城两侧相差 40 米；本版统一优先用站间距列。未按比例强行凑成全网公报里程。24 条路径单向合计 1,005.706 公里；同线共用段只计一次为 904.637 公里，仍分别计入 3、4 号线的共线区间。这些都是模拟用的站间和，不是全网营业里程。
+- **本版核验**：独立加载数据，检查 21 个唯一线路 ID、颜色、每线站数和 24 条路径站序。576 个单向区间（同线去重 512 个）均为正整数米，最短 622 米、最长 29,863 米；正反 48 个方向共 1,152 个区间逐段校验，往返总里程相符。重建跨线关系与 92 个换乘索引逐项一致，并核对共线 8 段的距离、环线闭合及未开通站排除。
+
+</script>
+</body>
+</html>
